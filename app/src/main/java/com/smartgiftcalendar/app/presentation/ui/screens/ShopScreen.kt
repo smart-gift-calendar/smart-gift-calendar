@@ -63,7 +63,7 @@ fun ShopScreen() {
                 Row(modifier = Modifier.padding(12.dp)) {
                     RadioButton(selected = selectedGift?.id == gift.id, onClick = { selectedGift = gift })
                     Column(modifier = Modifier.padding(start = 8.dp)) {
-                        Text(gift.name, style = MaterialTheme.typography.titleMedium)
+                        Text(gift.title, style = MaterialTheme.typography.titleMedium)
                         Text(gift.description)
                         Text("$${"%.2f".format(gift.price)}")
                     }
@@ -94,7 +94,7 @@ fun ShopScreen() {
                                 customerName.isBlank() || recipientName.isBlank() -> message = enterNameRecipientError
                                 else -> {
                                     val order = FakeRepository.placeOrder(customerName.trim(), gift, recipientName.trim(), discountCode)
-                                    message = "OK:$${"%.2f".format(order.total)}"
+                                    message = "OK:$${"%.2f".format(order.totalPrice)}"
                                 }
                             }
                         },

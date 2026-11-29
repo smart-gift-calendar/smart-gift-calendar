@@ -23,7 +23,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.SET_NULL
         ),
         ForeignKey(
-            entity = Gift::class,
+            entity = GiftEntity::class,
             parentColumns = ["id"],
             childColumns = ["gift_id"],
             onDelete = ForeignKey.RESTRICT
@@ -49,8 +49,9 @@ data class Order(
     val userId: Long,
     @ColumnInfo(name = "person_id")
     val personId: Long? = null,
+    /** Catalogue gift id, matching [GiftEntity.id]. */
     @ColumnInfo(name = "gift_id")
-    val giftId: Long,
+    val giftId: String,
     @ColumnInfo(name = "discount_code_id")
     val discountCodeId: Long? = null,
     /** Final price in toman, after the discount. */

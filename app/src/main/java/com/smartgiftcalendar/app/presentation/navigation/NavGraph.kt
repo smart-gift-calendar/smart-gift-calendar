@@ -15,6 +15,7 @@ import com.smartgiftcalendar.app.presentation.ui.components.AccessDenied
 import com.smartgiftcalendar.app.presentation.ui.screens.AdminScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.CalendarScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.CompanyScreen
+import com.smartgiftcalendar.app.presentation.ui.screens.InviteScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.LoginScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.ProfileScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.ShopScreen
@@ -87,6 +88,9 @@ fun SmartGiftNavGraph(
             ProfileScreen(
                 user = user,
                 onLogout = onLogout,
+                onOpenInvite = {
+                    navController.navigate(Screen.Invite.route) { launchSingleTop = true }
+                },
                 onOpenOrgDashboard = {
                     if (user.role.canAccessCompanyPanel()) {
                         navController.navigate(Screen.OrgDashboard.route) { launchSingleTop = true }
@@ -99,6 +103,9 @@ fun SmartGiftNavGraph(
                 }
             )
         }
+
+        // Pushed from the Profile tab; the screen saves the friend's birthday through the data layer.
+        composable(Screen.Invite.route) { InviteScreen() }
 
         // The guard stays here as well, so the B2B panel cannot be opened by other roles.
         composable(Screen.OrgDashboard.route) {

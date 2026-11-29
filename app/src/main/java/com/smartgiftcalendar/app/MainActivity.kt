@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.lifecycleScope
 import com.smartgiftcalendar.app.notifications.ReminderNotifier
 import com.smartgiftcalendar.app.presentation.navigation.AuthNavGraph
 import com.smartgiftcalendar.app.presentation.ui.components.MainScaffold
@@ -20,13 +21,19 @@ import com.smartgiftcalendar.app.presentation.ui.theme.SmartGiftCalendarTheme
 import com.smartgiftcalendar.app.presentation.viewmodels.SessionUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.SessionViewModel
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var reminderNotifier: ReminderNotifier
+
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ ->
-        ReminderNotifier.showDueReminders(this)
+        showDueReminders()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,7 +42,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            ReminderNotifier.showDueReminders(this)
+            showDueReminders()
         }
         setContent {
             // Apply RTL layout direction across the whole app.
@@ -56,5 +63,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Reads the cached birthdays through the repository, so notifications match the calendar. */
+    private fun showDueReminders() {
+        lifecycleScope.launch { reminderNotifier.showDueReminders() }
     }
 }

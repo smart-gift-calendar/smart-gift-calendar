@@ -1,7 +1,9 @@
 package com.smartgiftcalendar.app.di
 
 import com.smartgiftcalendar.app.BuildConfig
-import com.smartgiftcalendar.app.data.remote.api.SmartGiftApi
+import com.smartgiftcalendar.app.data.remote.api.AuthApi
+import com.smartgiftcalendar.app.data.remote.api.EventsApi
+import com.smartgiftcalendar.app.data.remote.api.StoreApi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -53,6 +55,13 @@ object NetworkModule {
 
     @Provides
     @Singleton
-    fun provideSmartGiftApi(retrofit: Retrofit): SmartGiftApi =
-        retrofit.create(SmartGiftApi::class.java)
+    fun provideAuthApi(retrofit: Retrofit): AuthApi = retrofit.create(AuthApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideEventsApi(retrofit: Retrofit): EventsApi = retrofit.create(EventsApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideStoreApi(retrofit: Retrofit): StoreApi = retrofit.create(StoreApi::class.java)
 }

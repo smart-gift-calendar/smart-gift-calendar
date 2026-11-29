@@ -70,9 +70,16 @@ private fun OrdersTab() {
         items(FakeRepository.orders, key = { it.id }) { order ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.gift_for_recipient, order.gift.name, order.recipientName), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(
+                            R.string.gift_for_recipient,
+                            FakeRepository.giftById(order.giftId)?.title ?: order.giftId,
+                            order.recipientId
+                        ),
+                        style = MaterialTheme.typography.titleMedium
+                    )
                     Text(stringResource(R.string.customer_label, order.customerName))
-                    Text(stringResource(R.string.final_price, "$${"%.2f".format(order.total)}"))
+                    Text(stringResource(R.string.final_price, "$${"%.2f".format(order.totalPrice)}"))
                     Text(stringResource(R.string.status_label, stringResource(order.status.labelRes)))
                     // Change status with a simple button.
                     Button(onClick = {
@@ -104,7 +111,7 @@ private fun GiftsTab() {
     // Fill form when editing a gift.
     fun startEdit(gift: Gift) {
         editingGift = gift
-        name = gift.name
+        name = gift.title
         description = gift.description
         priceText = gift.price.toString()
         message = null
@@ -158,7 +165,7 @@ private fun GiftsTab() {
         items(FakeRepository.gifts, key = { it.id }) { gift ->
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(gift.name, style = MaterialTheme.typography.titleMedium)
+                    Text(gift.title, style = MaterialTheme.typography.titleMedium)
                     Text(gift.description)
                     Text("$${"%.2f".format(gift.price)}")
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

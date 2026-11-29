@@ -17,12 +17,14 @@ import com.smartgiftcalendar.app.domain.models.SessionUser
 import com.smartgiftcalendar.app.presentation.ui.theme.Spacing
 
 /**
- * Profile tab: who is signed in, the role-specific panels the account may open, and logout.
+ * Profile tab: who is signed in, the invite screen, the role-specific panels the account may open,
+ * and logout.
  */
 @Composable
 fun ProfileScreen(
     user: SessionUser,
     onLogout: () -> Unit,
+    onOpenInvite: () -> Unit,
     onOpenOrgDashboard: () -> Unit,
     onOpenAdmin: () -> Unit
 ) {
@@ -41,6 +43,14 @@ fun ProfileScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        // Everyone can share their invite link and register friends through it.
+        OutlinedButton(
+            onClick = onOpenInvite,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.invite_friends))
+        }
 
         // Only admin accounts manage orders, gifts and discount codes.
         if (user.role.canAccessAdminPanel()) {

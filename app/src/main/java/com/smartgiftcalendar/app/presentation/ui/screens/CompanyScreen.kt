@@ -113,7 +113,7 @@ fun CompanyScreen() {
                 Row(modifier = Modifier.padding(12.dp)) {
                     RadioButton(selected = selectedGift?.id == gift.id, onClick = { selectedGift = gift })
                     Column(modifier = Modifier.padding(start = 8.dp)) {
-                        Text(gift.name, style = MaterialTheme.typography.titleMedium)
+                        Text(gift.title, style = MaterialTheme.typography.titleMedium)
                         Text("$${"%.2f".format(gift.price)}")
                     }
                 }
@@ -134,7 +134,7 @@ fun CompanyScreen() {
                             message = companyOrderError
                         } else {
                             val order = FakeRepository.placeCompanyOrder(companyName.trim(), gift, recipientName.trim())
-                            message = "OK:$${"%.2f".format(order.total)}"
+                            message = "OK:$${"%.2f".format(order.totalPrice)}"
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.place_company_order)) }
                 }

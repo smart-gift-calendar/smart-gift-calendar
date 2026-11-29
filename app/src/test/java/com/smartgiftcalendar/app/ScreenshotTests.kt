@@ -8,21 +8,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
+import com.smartgiftcalendar.app.domain.models.BirthdayEvent
+import com.smartgiftcalendar.app.domain.models.BirthdayRelation
 import com.smartgiftcalendar.app.domain.models.SessionUser
 import com.smartgiftcalendar.app.domain.models.UserRole
 import com.smartgiftcalendar.app.presentation.navigation.Screen
 import com.smartgiftcalendar.app.presentation.ui.components.MainScaffoldContent
+import com.smartgiftcalendar.app.presentation.viewmodels.BirthdayReminder
+import com.smartgiftcalendar.app.presentation.viewmodels.CalendarUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.InviteRegistration
+import com.smartgiftcalendar.app.presentation.viewmodels.InviteUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.LoginUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.SignUpUiState
 import com.smartgiftcalendar.app.presentation.ui.screens.AdminScreen
-import com.smartgiftcalendar.app.presentation.ui.screens.CalendarScreen
+import com.smartgiftcalendar.app.presentation.ui.screens.CalendarContent
 import com.smartgiftcalendar.app.presentation.ui.screens.CompanyScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.DashboardScreen
-import com.smartgiftcalendar.app.presentation.ui.screens.InviteScreen
+import com.smartgiftcalendar.app.presentation.ui.screens.InviteContent
 import com.smartgiftcalendar.app.presentation.ui.screens.LoginScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.ShopScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.SignUpScreen
 import com.smartgiftcalendar.app.presentation.ui.theme.SmartGiftCalendarTheme
+import java.time.LocalDate
 import org.junit.Rule
 import org.junit.Test
 
@@ -130,6 +137,20 @@ class ScreenshotTests {
         }
     }
 
+    // Calendar state shaped like the repository output, so the screenshots need no Hilt graph.
+    private fun calendarState(): CalendarUiState {
+        val today = LocalDate.now()
+        val events = listOf(
+            BirthdayEvent(id = "sam", name = "Sam", relation = BirthdayRelation.FRIEND, date = today.plusDays(1), note = "Coffee fan"),
+            BirthdayEvent(id = "alex", name = "Alex", relation = BirthdayRelation.SELF, date = today.plusDays(3), note = "My birthday"),
+            BirthdayEvent(id = "mom", name = "Mom", relation = BirthdayRelation.FAMILY, date = today.plusDays(10), note = "Loves flowers")
+        )
+        return CalendarUiState(
+            events = events,
+            reminders = events.filter { it.daysUntil(today) == 3L }.map { BirthdayReminder(it, 3L) }
+        )
+    }
+
     // Main scaffold with the bars for each role; the navigation host is not part of the shell.
     private fun scaffoldSnapshot(user: SessionUser) {
         snapshot {
@@ -142,7 +163,7 @@ class ScreenshotTests {
                 onLogout = {}
             ) { innerPadding ->
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                    CalendarScreen()
+                    CalendarContent(uiState = calendarState(), onAddBirthday = { _, _, _, _ -> })
                 }
             }
         }
@@ -165,12 +186,26 @@ class ScreenshotTests {
 
     @Test
     fun calendarScreen() {
-        snapshot { CalendarScreen() }
+        snapshot { CalendarContent(uiState = calendarState(), onAddBirthday = { _, _, _, _ -> }) }
     }
 
     @Test
     fun inviteScreen() {
-        snapshot { InviteScreen() }
+        snapshot {
+            InviteContent(
+                uiState = InviteUiState(
+                    inviteCode = "ALEX2026",
+                    inviteCodeInput = "ALEX2026",
+                    friendName = "Sam",
+                    friendBirthday = "2026-04-12",
+                    registrations = listOf(InviteRegistration("Sam", "ALEX2026"))
+                ),
+                onInviteCodeChange = {},
+                onFriendNameChange = {},
+                onFriendBirthdayChange = {},
+                onRegister = {}
+            )
+        }
     }
 
     @Test

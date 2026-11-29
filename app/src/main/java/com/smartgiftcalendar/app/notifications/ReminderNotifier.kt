@@ -10,24 +10,51 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.repository.FakeRepository
+import com.smartgiftcalendar.app.domain.models.BIRTHDAY_REMINDER_DAYS
+import com.smartgiftcalendar.app.domain.repository_interfaces.BirthdayRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
-object ReminderNotifier {
-    private const val CHANNEL_ID = "birthday_reminders"
+/**
+ * Posts a local notification for every cached birthday that is due today or within
+ * [BIRTHDAY_REMINDER_DAYS] days. The list comes from [BirthdayRepository], so it reflects the
+ * same Room rows the calendar shows.
+ */
+@Singleton
+class ReminderNotifier @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val repository: BirthdayRepository
+) {
+    private companion object {
+        const val CHANNEL_ID = "birthday_reminders"
+    }
 
-    fun showDueReminders(context: Context) {
-        createChannel(context)
-        val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        if (!hasPermission) return
+    suspend fun showDueReminders() {
+        val reminders = repository.observeEvents().first()
+            .mapNotNull { event ->
+                val days = event.daysUntil()
+                if (days == 0L || days == BIRTHDAY_REMINDER_DAYS) event to days else null
+            }
+            .sortedBy { (_, days) -> days }
+        if (reminders.isEmpty()) return
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+
+        createChannel()
         val manager = NotificationManagerCompat.from(context)
-        FakeRepository.remindersForToday().forEachIndexed { index, (entry, days) ->
+        reminders.forEachIndexed { index, (event, days) ->
             // Localized reminder text for 3 days before or birthday day.
             val message = if (days == 0L) {
-                context.getString(R.string.reminder_today, entry.name)
+                context.getString(R.string.reminder_today, event.name)
             } else {
-                context.getString(R.string.reminder_three_days, entry.name)
+                context.getString(R.string.reminder_three_days, event.name)
             }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
@@ -40,7 +67,7 @@ object ReminderNotifier {
         }
     }
 
-    private fun createChannel(context: Context) {
+    private fun createChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,

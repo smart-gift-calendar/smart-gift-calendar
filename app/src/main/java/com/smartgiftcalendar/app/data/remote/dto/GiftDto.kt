@@ -1,22 +1,48 @@
 package com.smartgiftcalendar.app.data.remote.dto
 
+import com.smartgiftcalendar.app.data.local.entity.GiftEntity
 import com.smartgiftcalendar.app.domain.models.Gift
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Gift payload as returned by the backend. */
+/** Gift payload as returned by the store API. */
 @Serializable
 data class GiftDto(
     @SerialName("id") val id: String,
-    @SerialName("name") val name: String,
+    @SerialName("title") val title: String,
     @SerialName("description") val description: String = "",
-    @SerialName("price") val price: Double
+    @SerialName("price") val price: Double,
+    @SerialName("image_url") val imageUrl: String = ""
 )
 
-/** Maps the network payload onto the domain model the app works with. */
 fun GiftDto.toDomain(): Gift = Gift(
     id = id,
-    name = name,
-    description = description,
-    price = price
+    title = title,
+    price = price,
+    imageUrl = imageUrl,
+    description = description
+)
+
+fun GiftDto.toEntity(): GiftEntity = GiftEntity(
+    id = id,
+    title = title,
+    price = price,
+    imageUrl = imageUrl,
+    description = description
+)
+
+fun GiftEntity.toDomain(): Gift = Gift(
+    id = id,
+    title = title,
+    price = price,
+    imageUrl = imageUrl,
+    description = description
+)
+
+fun Gift.toEntity(): GiftEntity = GiftEntity(
+    id = id,
+    title = title,
+    price = price,
+    imageUrl = imageUrl,
+    description = description
 )

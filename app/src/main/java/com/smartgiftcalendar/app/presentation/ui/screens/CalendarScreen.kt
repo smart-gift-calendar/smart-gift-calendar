@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,14 +31,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.repository.FakeRepository
 import com.smartgiftcalendar.app.domain.models.BirthdayRelation
+import com.smartgiftcalendar.app.presentation.viewmodels.CalendarUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.CalendarViewModel
 import java.time.LocalDate
 
+/**
+ * Home tab. The state comes from [CalendarViewModel], which reads the Room birthday cache through
+ * the repository, so this screen exercises the data layer end to end.
+ */
+@Composable
+fun CalendarScreen(viewModel: CalendarViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
+    CalendarContent(
+        uiState = uiState,
+        onAddBirthday = { name, relation, date, note ->
+            viewModel.addEvent(name, relation, date, note)
+        }
+    )
+}
+
+/** Stateless calendar body, rendered from [uiState]; used by the screenshots too. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CalendarScreen() {
+fun CalendarContent(
+    uiState: CalendarUiState,
+    onAddBirthday: (String, BirthdayRelation, LocalDate, String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var showAddForm by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
@@ -46,13 +69,12 @@ fun CalendarScreen() {
     var relationExpanded by remember { mutableStateOf(false) }
     var formError by remember { mutableStateOf<String?>(null) }
 
-    val upcoming = FakeRepository.upcomingBirthdays()
-    val reminders = FakeRepository.remindersForToday()
+    val reminders = uiState.reminders
     val nameRequired = stringResource(R.string.name_required)
     val dateFormatError = stringResource(R.string.date_format_error)
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -65,9 +87,12 @@ fun CalendarScreen() {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(stringResource(R.string.reminders), style = MaterialTheme.typography.titleMedium)
-                        reminders.forEach { (entry, days) ->
-                            val msg = if (days == 0L) stringResource(R.string.reminder_today, entry.name)
-                            else stringResource(R.string.reminder_three_days, entry.name)
+                        reminders.forEach { reminder ->
+                            val msg = if (reminder.daysLeft == 0L) {
+                                stringResource(R.string.reminder_today, reminder.event.name)
+                            } else {
+                                stringResource(R.string.reminder_three_days, reminder.event.name)
+                            }
                             Text("• $msg")
                         }
                     }
@@ -117,7 +142,7 @@ fun CalendarScreen() {
                                 name.isBlank() -> formError = nameRequired
                                 parsedDate == null -> formError = dateFormatError
                                 else -> {
-                                    FakeRepository.addBirthday(name.trim(), relation, parsedDate, note.trim())
+                                    onAddBirthday(name.trim(), relation, parsedDate, note.trim())
                                     name = ""; dateText = ""; note = ""; relation = BirthdayRelation.FRIEND
                                     formError = null; showAddForm = false
                                 }
@@ -128,9 +153,9 @@ fun CalendarScreen() {
             }
         }
 
-        items(upcoming, key = { it.id }) { entry ->
-            val days = FakeRepository.daysUntil(entry.date)
-            val next = FakeRepository.nextOccurrence(entry.date)
+        items(uiState.events, key = { it.id }) { entry ->
+            val days = entry.daysUntil()
+            val next = entry.nextOccurrence()
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("${entry.name} — ${stringResource(entry.relation.labelRes)}", style = MaterialTheme.typography.titleMedium)

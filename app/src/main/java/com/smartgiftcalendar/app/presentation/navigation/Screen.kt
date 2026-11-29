@@ -23,6 +23,9 @@ sealed class Screen(
 
     data object Profile : Screen(route = "profile", titleRes = R.string.profile)
 
+    /** Invite screen, pushed from the Profile tab rather than shown in the bottom bar. */
+    data object Invite : Screen(route = "invite", titleRes = R.string.invite_friends)
+
     /** B2B destination, only opened by company accounts. */
     data object OrgDashboard : Screen(route = "org_dashboard", titleRes = R.string.org_dashboard)
 
@@ -39,7 +42,7 @@ sealed class Screen(
         val bottomBarDestinations: List<Screen> = listOf(Home, Store, Profile)
 
         private val allScreens: List<Screen> = listOf(
-            Login, Register, Home, Store, Profile, OrgDashboard, Admin
+            Login, Register, Home, Store, Profile, Invite, OrgDashboard, Admin
         )
 
         /** Maps a NavHost route back to its destination, or null when it is unknown. */

@@ -2,7 +2,7 @@ package com.smartgiftcalendar.app.data.repository
 
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
-import com.smartgiftcalendar.app.domain.models.BirthdayEntry
+import com.smartgiftcalendar.app.domain.models.BirthdayEvent
 import com.smartgiftcalendar.app.domain.models.BirthdayRelation
 import com.smartgiftcalendar.app.domain.models.CompanyEvent
 import com.smartgiftcalendar.app.domain.models.CompanyEventType
@@ -20,21 +20,26 @@ object FakeRepository {
     )
 
     val birthdays = mutableStateListOf(
-        BirthdayEntry(name = "Alex", relation = BirthdayRelation.SELF, date = LocalDate.now().plusDays(3), note = "My birthday"),
-        BirthdayEntry(name = "Mom", relation = BirthdayRelation.FAMILY, date = LocalDate.now().plusDays(10), note = "Loves flowers"),
-        BirthdayEntry(name = "Sam", relation = BirthdayRelation.FRIEND, date = LocalDate.now().plusDays(1), note = "Coffee fan"),
-        BirthdayEntry(name = "Lina", relation = BirthdayRelation.FRIEND, date = LocalDate.now().plusDays(25), note = "Likes books")
+        BirthdayEvent(name = "Alex", relation = BirthdayRelation.SELF, date = LocalDate.now().plusDays(3), note = "My birthday"),
+        BirthdayEvent(name = "Mom", relation = BirthdayRelation.FAMILY, date = LocalDate.now().plusDays(10), note = "Loves flowers"),
+        BirthdayEvent(name = "Sam", relation = BirthdayRelation.FRIEND, date = LocalDate.now().plusDays(1), note = "Coffee fan"),
+        BirthdayEvent(name = "Lina", relation = BirthdayRelation.FRIEND, date = LocalDate.now().plusDays(25), note = "Likes books")
     )
 
     val gifts = mutableStateListOf(
-        Gift(name = "Flower Bouquet", description = "Fresh seasonal flowers", price = 35.0),
-        Gift(name = "Chocolate Box", description = "Premium assorted chocolates", price = 24.0),
-        Gift(name = "Smart Watch", description = "Fitness and notifications", price = 120.0),
-        Gift(name = "Book Gift Set", description = "Bestseller bundle", price = 45.0)
+        Gift(title = "Flower Bouquet", description = "Fresh seasonal flowers", price = 35.0),
+        Gift(title = "Chocolate Box", description = "Premium assorted chocolates", price = 24.0),
+        Gift(title = "Smart Watch", description = "Fitness and notifications", price = 120.0),
+        Gift(title = "Book Gift Set", description = "Bestseller bundle", price = 45.0)
     )
 
     val orders = mutableStateListOf(
-        Order(customerName = "Alex", gift = gifts[0], recipientName = "Mom", discountPercent = 0, createdAt = LocalDate.now().minusDays(2))
+        Order(
+            customerName = "Alex",
+            giftId = gifts[0].id,
+            recipientId = "Mom",
+            totalPrice = gifts[0].price
+        )
     )
 
     val discountCodes = mutableStateListOf(
@@ -50,10 +55,10 @@ object FakeRepository {
     val inviteRegistrations = mutableStateListOf<Pair<String, String>>() // name, invite code
 
     fun addBirthday(name: String, relation: BirthdayRelation, date: LocalDate, note: String) {
-        birthdays.add(BirthdayEntry(name = name, relation = relation, date = date, note = note))
+        birthdays.add(BirthdayEvent(name = name, relation = relation, date = date, note = note))
     }
 
-    fun upcomingBirthdays(): List<BirthdayEntry> {
+    fun upcomingBirthdays(): List<BirthdayEvent> {
         return birthdays.sortedBy { daysUntil(it.date) }
     }
 
@@ -70,7 +75,7 @@ object FakeRepository {
     }
 
     // Returns birthday entries that need a reminder today (0 or 3 days left).
-    fun remindersForToday(): List<Pair<BirthdayEntry, Long>> {
+    fun remindersForToday(): List<Pair<BirthdayEvent, Long>> {
         return birthdays.mapNotNull { entry ->
             when (val days = daysUntil(entry.date)) {
                 0L, 3L -> entry to days
@@ -79,46 +84,56 @@ object FakeRepository {
         }
     }
 
-    fun registerThroughInvite(friendName: String, inviteCode: String, birthday: LocalDate): Boolean {
-        val normalized = inviteCode.trim().uppercase()
-        val valid = normalized.isNotBlank() && normalized == currentUser.value.inviteCode.uppercase()
-        if (valid) {
-            inviteRegistrations.add(friendName to normalized)
-            currentUser.value = currentUser.value.copy(hasInviteDiscount = true)
-            if (discountCodes.none { it.code == "FRIEND10" }) {
-                discountCodes.add(DiscountCode(code = "FRIEND10", percent = 10, createdBy = "Invite"))
-            }
-            birthdays.add(BirthdayEntry(name = friendName, relation = BirthdayRelation.FRIEND, date = birthday))
-        }
-        return valid
+    /** True when [inviteCode] belongs to the demo user and can register a friend. */
+    fun isValidInviteCode(inviteCode: String): Boolean {
+        val normalized = normalizeInviteCode(inviteCode)
+        return normalized.isNotBlank() && normalized == currentUser.value.inviteCode.uppercase()
     }
+
+    /**
+     * Records a registration made with a valid code and activates the referrer's discount. The
+     * friend's birthday is stored by the caller through the real repository, since it belongs in
+     * the Room calendar cache.
+     */
+    fun recordInviteRegistration(friendName: String, inviteCode: String) {
+        inviteRegistrations.add(friendName to normalizeInviteCode(inviteCode))
+        currentUser.value = currentUser.value.copy(hasInviteDiscount = true)
+        if (discountCodes.none { it.code == "FRIEND10" }) {
+            discountCodes.add(DiscountCode(code = "FRIEND10", percent = 10, createdBy = "Invite"))
+        }
+    }
+
+    private fun normalizeInviteCode(inviteCode: String): String = inviteCode.trim().uppercase()
 
     fun availableDiscountForUser(): DiscountCode? {
         return if (currentUser.value.hasInviteDiscount) discountCodes.firstOrNull { it.code == "FRIEND10" && it.active } else null
     }
 
+    fun giftById(id: String): Gift? = gifts.firstOrNull { it.id == id }
+
     fun placeOrder(customerName: String, gift: Gift, recipientName: String, discountCode: String?): Order {
         val discount = discountCode?.trim()?.uppercase()?.takeIf { it.isNotEmpty() }
             ?.let { code -> discountCodes.firstOrNull { it.code.uppercase() == code && it.active } }
+        val totalPrice = gift.price - gift.price * (discount?.percent ?: 0) / 100.0
         val order = Order(
             customerName = customerName,
-            gift = gift,
-            recipientName = recipientName,
-            discountPercent = discount?.percent ?: 0
+            giftId = gift.id,
+            recipientId = recipientName,
+            totalPrice = totalPrice
         )
         orders.add(0, order)
         return order
     }
 
-    fun addGift(name: String, description: String, price: Double) {
-        gifts.add(Gift(name = name, description = description, price = price))
+    fun addGift(title: String, description: String, price: Double) {
+        gifts.add(Gift(title = title, description = description, price = price))
     }
 
     // Update an existing gift by id.
-    fun updateGift(id: String, name: String, description: String, price: Double) {
+    fun updateGift(id: String, title: String, description: String, price: Double) {
         val index = gifts.indexOfFirst { it.id == id }
         if (index >= 0) {
-            gifts[index] = gifts[index].copy(name = name, description = description, price = price)
+            gifts[index] = gifts[index].copy(title = title, description = description, price = price)
         }
     }
 
@@ -149,7 +164,12 @@ object FakeRepository {
     }
 
     fun placeCompanyOrder(companyName: String, gift: Gift, recipientName: String): Order {
-        val order = Order(customerName = companyName, gift = gift, recipientName = recipientName)
+        val order = Order(
+            customerName = companyName,
+            giftId = gift.id,
+            recipientId = recipientName,
+            totalPrice = gift.price
+        )
         orders.add(0, order)
         return order
     }

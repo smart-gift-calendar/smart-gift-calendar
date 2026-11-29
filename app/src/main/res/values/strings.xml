@@ -91,6 +91,7 @@
     <string name="friend_name_required">نام دوست الزامی است.</string>
     <string name="friend_registered">ثبت شد! %1$s اضافه شد و تخفیف FRIEND10 فعال است.</string>
     <string name="invalid_invite_code">کد دعوت نامعتبر است.</string>
+    <string name="invite_save_failed">ذخیره تولد دوست ناموفق بود. دوباره تلاش کنید.</string>
     <string name="register_friend">ثبت دوست</string>
     <string name="recent_invite_registrations">ثبت‌نام‌های اخیر دعوت</string>
     <string name="no_registrations">هنوز ثبت‌نامی انجام نشده است.</string>

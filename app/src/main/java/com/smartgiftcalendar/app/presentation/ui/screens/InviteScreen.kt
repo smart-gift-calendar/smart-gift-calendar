@@ -14,32 +14,46 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.repository.FakeRepository
-import java.time.LocalDate
+import com.smartgiftcalendar.app.presentation.viewmodels.InviteUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.InviteViewModel
 
+/**
+ * Invite tab. [InviteViewModel] records the registration and stores the friend's birthday through
+ * the repository, so the new friend shows up on the Room-backed calendar.
+ */
 @Composable
-fun InviteScreen() {
-    val user = FakeRepository.currentUser.value
-    val inviteLink = "https://smartgiftcalendar.app/invite/${user.inviteCode}"
-    var friendName by remember { mutableStateOf("") }
-    var friendBirthday by remember { mutableStateOf("") }
-    var inviteCodeInput by remember { mutableStateOf(user.inviteCode) }
-    var message by remember { mutableStateOf<String?>(null) }
+fun InviteScreen(viewModel: InviteViewModel = hiltViewModel()) {
+    val uiState by viewModel.uiState.collectAsState()
+    InviteContent(
+        uiState = uiState,
+        onInviteCodeChange = viewModel::onInviteCodeChange,
+        onFriendNameChange = viewModel::onFriendNameChange,
+        onFriendBirthdayChange = viewModel::onFriendBirthdayChange,
+        onRegister = viewModel::submit
+    )
+}
 
-    val friendNameRequired = stringResource(R.string.friend_name_required)
-    val dateFormatError = stringResource(R.string.date_format_error)
-    val invalidInvite = stringResource(R.string.invalid_invite_code)
+/** Stateless invite body, rendered from [uiState]; used by the screenshots too. */
+@Composable
+fun InviteContent(
+    uiState: InviteUiState,
+    onInviteCodeChange: (String) -> Unit,
+    onFriendNameChange: (String) -> Unit,
+    onFriendBirthdayChange: (String) -> Unit,
+    onRegister: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val inviteLink = "https://smartgiftcalendar.app/invite/${uiState.inviteCode}"
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -51,8 +65,8 @@ fun InviteScreen() {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.your_invite_link), style = MaterialTheme.typography.titleMedium)
                     Text(inviteLink)
-                    Text(stringResource(R.string.invite_code_label, user.inviteCode))
-                    if (user.hasInviteDiscount) {
+                    Text(stringResource(R.string.invite_code_label, uiState.inviteCode))
+                    if (uiState.hasInviteDiscount) {
                         Text(stringResource(R.string.friend10_received))
                     }
                 }
@@ -62,24 +76,21 @@ fun InviteScreen() {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.friend_registers), style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(value = inviteCodeInput, onValueChange = { inviteCodeInput = it }, label = { Text(stringResource(R.string.invite_code)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = friendName, onValueChange = { friendName = it }, label = { Text(stringResource(R.string.friend_name)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = friendBirthday, onValueChange = { friendBirthday = it }, label = { Text(stringResource(R.string.friend_birthday)) }, modifier = Modifier.fillMaxWidth())
-                    message?.let { msg ->
-                        val text = if (msg.startsWith("OK:")) stringResource(R.string.friend_registered, msg.removePrefix("OK:")) else msg
-                        Text(text, color = MaterialTheme.colorScheme.primary)
+                    OutlinedTextField(value = uiState.inviteCodeInput, onValueChange = onInviteCodeChange, label = { Text(stringResource(R.string.invite_code)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = uiState.friendName, onValueChange = onFriendNameChange, label = { Text(stringResource(R.string.friend_name)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = uiState.friendBirthday, onValueChange = onFriendBirthdayChange, label = { Text(stringResource(R.string.friend_birthday)) }, modifier = Modifier.fillMaxWidth())
+                    uiState.errorRes?.let { errorRes ->
+                        Text(stringResource(errorRes), color = MaterialTheme.colorScheme.error)
                     }
-                    Button(onClick = {
-                        val date = runCatching { LocalDate.parse(friendBirthday.trim()) }.getOrNull()
-                        when {
-                            friendName.isBlank() -> message = friendNameRequired
-                            date == null -> message = dateFormatError
-                            else -> {
-                                val ok = FakeRepository.registerThroughInvite(friendName.trim(), inviteCodeInput, date)
-                                message = if (ok) "OK:${friendName.trim()}" else invalidInvite
-                            }
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.register_friend)) }
+                    uiState.registeredName?.let { name ->
+                        Text(
+                            stringResource(R.string.friend_registered, name),
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Button(onClick = onRegister, enabled = !uiState.isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.register_friend))
+                    }
                 }
             }
         }
@@ -87,11 +98,17 @@ fun InviteScreen() {
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(stringResource(R.string.recent_invite_registrations), style = MaterialTheme.typography.titleMedium)
-                    if (FakeRepository.inviteRegistrations.isEmpty()) {
+                    if (uiState.registrations.isEmpty()) {
                         Text(stringResource(R.string.no_registrations))
                     } else {
-                        FakeRepository.inviteRegistrations.forEach { (name, code) ->
-                            Text("• ${stringResource(R.string.invite_registration_item, name, code)}")
+                        uiState.registrations.forEach { registration ->
+                            Text(
+                                "• " + stringResource(
+                                    R.string.invite_registration_item,
+                                    registration.friendName,
+                                    registration.inviteCode
+                                )
+                            )
                         }
                     }
                 }

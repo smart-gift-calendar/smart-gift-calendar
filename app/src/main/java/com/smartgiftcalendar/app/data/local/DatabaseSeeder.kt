@@ -19,7 +19,7 @@ object DatabaseSeeder {
 
     /** Inserts the demo data into [db] unless accounts are already present. */
     fun seed(db: SupportSQLiteDatabase) {
-        if (hasUsers(db)) return
+        if (hasRows(db, "users")) return
 
         val now = System.currentTimeMillis()
 
@@ -28,6 +28,7 @@ object DatabaseSeeder {
         insertUser(db, "company", "company@smartgift.app", "1234", "company", now)
 
         sampleGifts().forEach { insertGift(db, it) }
+        seedBirthdayEvents(db)
 
         insertDiscountCode(
             db = db,
@@ -55,8 +56,27 @@ object DatabaseSeeder {
         )
     }
 
-    private fun hasUsers(db: SupportSQLiteDatabase): Boolean =
-        db.query("SELECT COUNT(*) FROM users").use { cursor ->
+    /**
+     * Inserts the demo birthdays when the calendar cache is still empty, so the home screen has
+     * rows to show before the first successful sync. Only [seed] calls this, which runs from the
+     * database-creation callback, never from a migration.
+     */
+    private fun seedBirthdayEvents(db: SupportSQLiteDatabase) {
+        if (hasRows(db, "birthday_events")) return
+        sampleBirthdays(LocalDate.now()).forEach { birthday ->
+            val values = ContentValues().apply {
+                put("id", birthday.id)
+                put("name", birthday.name)
+                put("date", birthday.date.toString())
+                put("relation", birthday.relation)
+                put("note", birthday.note)
+            }
+            db.insert("birthday_events", SQLiteDatabase.CONFLICT_ABORT, values)
+        }
+    }
+
+    private fun hasRows(db: SupportSQLiteDatabase, table: String): Boolean =
+        db.query("SELECT COUNT(*) FROM $table").use { cursor ->
             cursor.moveToFirst() && cursor.getInt(0) > 0
         }
 
@@ -81,16 +101,16 @@ object DatabaseSeeder {
         return db.insert("users", SQLiteDatabase.CONFLICT_ABORT, values)
     }
 
+    /** Inserts one gift into the `gift_catalog` table. */
     private fun insertGift(db: SupportSQLiteDatabase, gift: DemoGift) {
         val values = ContentValues().apply {
-            put("name", gift.name)
-            put("description", gift.description)
+            put("id", gift.id)
+            put("title", gift.title)
             put("price", gift.price)
             put("image_url", gift.imageUrl)
-            put("category", gift.category)
-            put("active", 1)
+            put("description", gift.description)
         }
-        db.insert("gifts", SQLiteDatabase.CONFLICT_ABORT, values)
+        db.insert("gift_catalog", SQLiteDatabase.CONFLICT_ABORT, values)
     }
 
     private fun insertDiscountCode(
@@ -114,56 +134,97 @@ object DatabaseSeeder {
 
     /** A gift row for the seeded catalogue; [price] is in toman. */
     private data class DemoGift(
-        val name: String,
+        val id: String,
+        val title: String,
         val description: String,
-        val price: Long,
-        val imageUrl: String,
-        val category: String
+        val price: Double,
+        val imageUrl: String
     )
 
     /** Six gifts for the shop catalogue, priced in toman. */
     private fun sampleGifts(): List<DemoGift> = listOf(
         DemoGift(
-            name = "Flower Bouquet",
+            id = "gift-flower-bouquet",
+            title = "Flower Bouquet",
             description = "Fresh seasonal flowers, hand tied",
-            price = 3_500_000,
-            imageUrl = "",
-            category = "flowers"
+            price = 3_500_000.0,
+            imageUrl = ""
         ),
         DemoGift(
-            name = "Chocolate Box",
+            id = "gift-chocolate-box",
+            title = "Chocolate Box",
             description = "Premium assorted chocolates",
-            price = 2_400_000,
-            imageUrl = "",
-            category = "sweets"
+            price = 2_400_000.0,
+            imageUrl = ""
         ),
         DemoGift(
-            name = "Smart Watch",
+            id = "gift-smart-watch",
+            title = "Smart Watch",
             description = "Fitness tracking and notifications",
-            price = 12_000_000,
-            imageUrl = "",
-            category = "electronics"
+            price = 12_000_000.0,
+            imageUrl = ""
         ),
         DemoGift(
-            name = "Book Gift Set",
+            id = "gift-book-set",
+            title = "Book Gift Set",
             description = "A bundle of bestselling novels",
-            price = 4_500_000,
-            imageUrl = "",
-            category = "books"
+            price = 4_500_000.0,
+            imageUrl = ""
         ),
         DemoGift(
-            name = "Perfume Gift Set",
+            id = "gift-perfume-set",
+            title = "Perfume Gift Set",
             description = "Eau de parfum with a matching body lotion",
-            price = 6_800_000,
-            imageUrl = "",
-            category = "beauty"
+            price = 6_800_000.0,
+            imageUrl = ""
         ),
         DemoGift(
-            name = "Gift Card",
+            id = "gift-card",
+            title = "Gift Card",
             description = "Let them choose their own gift",
-            price = 5_000_000,
-            imageUrl = "",
-            category = "voucher"
+            price = 5_000_000.0,
+            imageUrl = ""
+        )
+    )
+
+    /** A birthday row for the seeded calendar; [relation] is a `BirthdayRelation` name. */
+    private data class DemoBirthday(
+        val id: String,
+        val name: String,
+        val relation: String,
+        val date: LocalDate,
+        val note: String
+    )
+
+    /** The demo birthdays, dated relative to today so they always land in the future. */
+    private fun sampleBirthdays(today: LocalDate): List<DemoBirthday> = listOf(
+        DemoBirthday(
+            id = "seed-birthday-sam",
+            name = "Sam",
+            relation = "FRIEND",
+            date = today.plusDays(1),
+            note = "Coffee fan"
+        ),
+        DemoBirthday(
+            id = "seed-birthday-alex",
+            name = "Alex",
+            relation = "SELF",
+            date = today.plusDays(3),
+            note = "My birthday"
+        ),
+        DemoBirthday(
+            id = "seed-birthday-mom",
+            name = "Mom",
+            relation = "FAMILY",
+            date = today.plusDays(10),
+            note = "Loves flowers"
+        ),
+        DemoBirthday(
+            id = "seed-birthday-lina",
+            name = "Lina",
+            relation = "FRIEND",
+            date = today.plusDays(25),
+            note = "Likes books"
         )
     )
 }
