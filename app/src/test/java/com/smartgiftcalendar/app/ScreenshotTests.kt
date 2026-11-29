@@ -1,11 +1,16 @@
 package com.smartgiftcalendar.app
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
 import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
+import com.smartgiftcalendar.app.ui.MainScaffoldShell
 import com.smartgiftcalendar.app.ui.auth.LoginUiState
 import com.smartgiftcalendar.app.ui.auth.SignUpUiState
 import com.smartgiftcalendar.app.ui.screens.AdminScreen
@@ -122,6 +127,45 @@ class ScreenshotTests {
                 onLogout = {}
             )
         }
+    }
+
+    // Main scaffold with the bars for each role; the navigation host is not part of the shell.
+    private fun scaffoldSnapshot(user: SessionUser) {
+        snapshot {
+            MainScaffoldShell(
+                user = user,
+                selectedRoute = "dashboard",
+                onTabSelected = {},
+                onLogout = {}
+            ) { innerPadding ->
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    DashboardScreen(
+                        user = user,
+                        onOpenCalendar = {},
+                        onOpenInvite = {},
+                        onOpenShop = {},
+                        onOpenAdmin = {},
+                        onOpenCompany = {},
+                        onLogout = {}
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun mainScaffoldUser() {
+        scaffoldSnapshot(SessionUser(1, "Alex User", UserRole.USER))
+    }
+
+    @Test
+    fun mainScaffoldAdmin() {
+        scaffoldSnapshot(SessionUser(2, "Sam Admin", UserRole.ADMIN))
+    }
+
+    @Test
+    fun mainScaffoldCompany() {
+        scaffoldSnapshot(SessionUser(3, "Casey Company", UserRole.COMPANY))
     }
 
     @Test
