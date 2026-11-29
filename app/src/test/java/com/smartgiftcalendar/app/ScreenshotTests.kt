@@ -14,8 +14,8 @@ import com.smartgiftcalendar.app.domain.models.SessionUser
 import com.smartgiftcalendar.app.domain.models.UserRole
 import com.smartgiftcalendar.app.presentation.navigation.Screen
 import com.smartgiftcalendar.app.presentation.ui.components.MainScaffoldContent
-import com.smartgiftcalendar.app.presentation.viewmodels.BirthdayReminder
-import com.smartgiftcalendar.app.presentation.viewmodels.CalendarUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.HomeUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.UpcomingBirthday
 import com.smartgiftcalendar.app.presentation.viewmodels.InviteRegistration
 import com.smartgiftcalendar.app.presentation.viewmodels.InviteUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.LoginUiState
@@ -137,17 +137,18 @@ class ScreenshotTests {
         }
     }
 
-    // Calendar state shaped like the repository output, so the screenshots need no Hilt graph.
-    private fun calendarState(): CalendarUiState {
+    // Home state shaped like the repository output, so the screenshots need no Hilt graph.
+    private fun homeState(): HomeUiState {
         val today = LocalDate.now()
-        val events = listOf(
+        val upcoming = listOf(
             BirthdayEvent(id = "sam", name = "Sam", relation = BirthdayRelation.FRIEND, date = today.plusDays(1), note = "Coffee fan"),
             BirthdayEvent(id = "alex", name = "Alex", relation = BirthdayRelation.SELF, date = today.plusDays(3), note = "My birthday"),
             BirthdayEvent(id = "mom", name = "Mom", relation = BirthdayRelation.FAMILY, date = today.plusDays(10), note = "Loves flowers")
-        )
-        return CalendarUiState(
-            events = events,
-            reminders = events.filter { it.daysUntil(today) == 3L }.map { BirthdayReminder(it, 3L) }
+        ).map { event -> UpcomingBirthday(event, event.daysUntil(today)) }
+        return HomeUiState(
+            isLoading = false,
+            upcoming = upcoming,
+            reminders = upcoming.filter { it.daysLeft == 3L }
         )
     }
 
@@ -163,7 +164,11 @@ class ScreenshotTests {
                 onLogout = {}
             ) { innerPadding ->
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                    CalendarContent(uiState = calendarState(), onAddBirthday = { _, _, _, _ -> })
+                    CalendarContent(
+                        uiState = homeState(),
+                        onAddEvent = { _, _, _ -> },
+                        onOrderGift = {}
+                    )
                 }
             }
         }
@@ -186,7 +191,13 @@ class ScreenshotTests {
 
     @Test
     fun calendarScreen() {
-        snapshot { CalendarContent(uiState = calendarState(), onAddBirthday = { _, _, _, _ -> }) }
+        snapshot {
+            CalendarContent(
+                uiState = homeState(),
+                onAddEvent = { _, _, _ -> },
+                onOrderGift = {}
+            )
+        }
     }
 
     @Test

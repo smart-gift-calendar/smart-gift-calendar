@@ -72,6 +72,14 @@
     <string name="in_three_days_reminder">۳ روز دیگر — یادآوری زمان‌بندی شد.</string>
     <string name="in_days">%1$d روز دیگر</string>
     <string name="note_label">یادداشت: %1$s</string>
+    <string name="date">تاریخ</string>
+    <string name="confirm">تأیید</string>
+    <string name="order_gift">سفارش هدیه</string>
+    <string name="days_left">%1$d روز مانده</string>
+    <string name="birthday_today">امروز</string>
+    <string name="no_birthdays">هنوز تولدی ثبت نشده است</string>
+    <string name="no_birthdays_hint">با دکمه + اولین تولد را اضافه کنید.</string>
+    <string name="loading">در حال بارگذاری…</string>
 
     <!-- Relations -->
     <string name="relation_self">خودم</string>

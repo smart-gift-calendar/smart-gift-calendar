@@ -82,7 +82,11 @@ fun SmartGiftNavGraph(
         startDestination = Screen.Home.route,
         modifier = modifier
     ) {
-        composable(Screen.Home.route) { CalendarScreen() }
+        composable(Screen.Home.route) {
+            CalendarScreen(
+                onOrderGift = { navController.navigateToTab(Screen.Store) }
+            )
+        }
         composable(Screen.Store.route) { ShopScreen() }
         composable(Screen.Profile.route) {
             ProfileScreen(
