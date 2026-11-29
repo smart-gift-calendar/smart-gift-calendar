@@ -5,6 +5,7 @@ import com.smartgiftcalendar.app.data.local.AppDatabase
 import com.smartgiftcalendar.app.data.local.SessionStore
 import com.smartgiftcalendar.app.data.local.dao.BirthdayEventDao
 import com.smartgiftcalendar.app.data.local.dao.GiftEntityDao
+import com.smartgiftcalendar.app.data.local.dao.OrderDao
 import com.smartgiftcalendar.app.data.local.dao.UserDao
 import com.smartgiftcalendar.app.data.local.dao.UserProfileDao
 import dagger.Module
@@ -33,6 +34,9 @@ object DatabaseModule {
 
     @Provides
     fun provideGiftEntityDao(database: AppDatabase): GiftEntityDao = database.giftEntityDao()
+
+    @Provides
+    fun provideOrderDao(database: AppDatabase): OrderDao = database.orderDao()
 
     @Provides
     fun provideUserProfileDao(database: AppDatabase): UserProfileDao = database.userProfileDao()

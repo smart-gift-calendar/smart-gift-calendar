@@ -7,14 +7,18 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.smartgiftcalendar.app.domain.models.SessionUser
 import com.smartgiftcalendar.app.presentation.ui.components.AccessDenied
 import com.smartgiftcalendar.app.presentation.ui.screens.AdminScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.CalendarScreen
+import com.smartgiftcalendar.app.presentation.ui.screens.CheckoutScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.CompanyScreen
+import com.smartgiftcalendar.app.presentation.ui.screens.GiftDetailScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.InviteScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.LoginScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.ProfileScreen
@@ -87,7 +91,43 @@ fun SmartGiftNavGraph(
                 onOrderGift = { navController.navigateToTab(Screen.Store) }
             )
         }
-        composable(Screen.Store.route) { ShopScreen() }
+        composable(Screen.Store.route) {
+            ShopScreen(
+                onGiftSelected = { giftId ->
+                    navController.navigate(Screen.GiftDetail.routeFor(giftId)) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Screen.GiftDetail.route,
+            arguments = listOf(
+                navArgument(Screen.GiftDetail.ARG_GIFT_ID) { type = NavType.StringType }
+            )
+        ) {
+            GiftDetailScreen(
+                onBack = { navController.popBackStack() },
+                onProceedToCheckout = { giftId ->
+                    navController.navigate(Screen.Checkout.routeFor(giftId)) {
+                        launchSingleTop = true
+                    }
+                }
+            )
+        }
+
+        composable(
+            route = Screen.Checkout.route,
+            arguments = listOf(
+                navArgument(Screen.Checkout.ARG_GIFT_ID) { type = NavType.StringType }
+            )
+        ) {
+            CheckoutScreen(
+                onBack = { navController.popBackStack() },
+                onOrderPlaced = { navController.navigateToTab(Screen.Home) }
+            )
+        }
         composable(Screen.Profile.route) {
             ProfileScreen(
                 user = user,

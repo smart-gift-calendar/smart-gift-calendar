@@ -2,62 +2,22 @@ package com.smartgiftcalendar.app.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** A placed gift order. [status] is the order status as a string. */
-@Entity(
-    tableName = "orders",
-    foreignKeys = [
-        ForeignKey(
-            entity = User::class,
-            parentColumns = ["id"],
-            childColumns = ["user_id"],
-            onDelete = ForeignKey.CASCADE
-        ),
-        ForeignKey(
-            entity = Person::class,
-            parentColumns = ["id"],
-            childColumns = ["person_id"],
-            onDelete = ForeignKey.SET_NULL
-        ),
-        ForeignKey(
-            entity = GiftEntity::class,
-            parentColumns = ["id"],
-            childColumns = ["gift_id"],
-            onDelete = ForeignKey.RESTRICT
-        ),
-        ForeignKey(
-            entity = DiscountCode::class,
-            parentColumns = ["id"],
-            childColumns = ["discount_code_id"],
-            onDelete = ForeignKey.SET_NULL
-        )
-    ],
-    indices = [
-        Index(value = ["user_id"]),
-        Index(value = ["person_id"]),
-        Index(value = ["gift_id"]),
-        Index(value = ["discount_code_id"])
-    ]
-)
+/**
+ * A placed gift order kept for the local order history.
+ *
+ * The gift and recipient are stored by their ids/names rather than as foreign keys, so an order
+ * survives catalogue changes and can be placed for a recipient who is not in the address book.
+ */
+@Entity(tableName = "orders")
 data class Order(
-    @PrimaryKey(autoGenerate = true)
-    val id: Long = 0,
-    @ColumnInfo(name = "user_id")
-    val userId: Long,
-    @ColumnInfo(name = "person_id")
-    val personId: Long? = null,
-    /** Catalogue gift id, matching [GiftEntity.id]. */
-    @ColumnInfo(name = "gift_id")
-    val giftId: String,
-    @ColumnInfo(name = "discount_code_id")
-    val discountCodeId: Long? = null,
-    /** Final price in toman, after the discount. */
-    @ColumnInfo(name = "final_price")
-    val finalPrice: Long,
+    @PrimaryKey val id: String,
+    @ColumnInfo(name = "gift_id") val giftId: String,
+    @ColumnInfo(name = "recipient_id") val recipientId: String,
     val status: String,
-    @ColumnInfo(name = "created_at")
-    val createdAt: Long
+    /** Total paid, after the discount. */
+    @ColumnInfo(name = "total_price") val totalPrice: Double,
+    @ColumnInfo(name = "customer_name") val customerName: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long
 )

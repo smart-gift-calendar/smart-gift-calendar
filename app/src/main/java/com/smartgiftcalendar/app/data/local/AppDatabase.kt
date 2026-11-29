@@ -44,7 +44,7 @@ import com.smartgiftcalendar.app.data.local.entity.UserProfileEntity
         GiftEntity::class,
         UserProfileEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -145,6 +145,34 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Rebuilds `orders` without the user/person foreign keys so a checkout can store the gift,
+         * the recipient name and the paid total directly. Legacy rows are carried over with their
+         * related names resolved into free text.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `orders_new` (" +
+                        "`id` TEXT NOT NULL, `gift_id` TEXT NOT NULL, `recipient_id` TEXT NOT NULL, " +
+                        "`status` TEXT NOT NULL, `total_price` REAL NOT NULL, " +
+                        "`customer_name` TEXT NOT NULL, `created_at` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`id`))"
+                )
+                db.execSQL(
+                    "INSERT INTO `orders_new` (`id`, `gift_id`, `recipient_id`, `status`, " +
+                        "`total_price`, `customer_name`, `created_at`) " +
+                        "SELECT 'legacy-order-' || `orders`.`id`, `orders`.`gift_id`, " +
+                        "COALESCE((SELECT `name` FROM `persons` WHERE `id` = `orders`.`person_id`), ''), " +
+                        "`orders`.`status`, CAST(`orders`.`final_price` AS REAL), " +
+                        "COALESCE((SELECT `name` FROM `users` WHERE `id` = `orders`.`user_id`), ''), " +
+                        "`orders`.`created_at` FROM `orders`"
+                )
+                db.execSQL("DROP TABLE `orders`")
+                db.execSQL("ALTER TABLE `orders_new` RENAME TO `orders`")
+            }
+        }
+
         /** Returns the shared database, building it on first use. */
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
@@ -153,7 +181,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     DATABASE_NAME
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(SeedCallback())
                     .build()
                     .also { INSTANCE = it }

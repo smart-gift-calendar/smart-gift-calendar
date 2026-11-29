@@ -10,23 +10,27 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
 import com.smartgiftcalendar.app.domain.models.BirthdayEvent
 import com.smartgiftcalendar.app.domain.models.BirthdayRelation
+import com.smartgiftcalendar.app.domain.models.Order
 import com.smartgiftcalendar.app.domain.models.SessionUser
 import com.smartgiftcalendar.app.domain.models.UserRole
 import com.smartgiftcalendar.app.presentation.navigation.Screen
+import com.smartgiftcalendar.app.data.repository.FakeRepository
 import com.smartgiftcalendar.app.presentation.ui.components.MainScaffoldContent
 import com.smartgiftcalendar.app.presentation.viewmodels.HomeUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.UpcomingBirthday
+import com.smartgiftcalendar.app.presentation.viewmodels.AdminOrder
 import com.smartgiftcalendar.app.presentation.viewmodels.InviteRegistration
 import com.smartgiftcalendar.app.presentation.viewmodels.InviteUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.LoginUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.SignUpUiState
-import com.smartgiftcalendar.app.presentation.ui.screens.AdminScreen
+import com.smartgiftcalendar.app.presentation.viewmodels.StoreUiState
+import com.smartgiftcalendar.app.presentation.ui.screens.AdminContent
 import com.smartgiftcalendar.app.presentation.ui.screens.CalendarContent
 import com.smartgiftcalendar.app.presentation.ui.screens.CompanyScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.DashboardScreen
 import com.smartgiftcalendar.app.presentation.ui.screens.InviteContent
 import com.smartgiftcalendar.app.presentation.ui.screens.LoginScreen
-import com.smartgiftcalendar.app.presentation.ui.screens.ShopScreen
+import com.smartgiftcalendar.app.presentation.ui.screens.ShopContent
 import com.smartgiftcalendar.app.presentation.ui.screens.SignUpScreen
 import com.smartgiftcalendar.app.presentation.ui.theme.SmartGiftCalendarTheme
 import java.time.LocalDate
@@ -221,12 +225,33 @@ class ScreenshotTests {
 
     @Test
     fun shopScreen() {
-        snapshot { ShopScreen() }
+        snapshot {
+            ShopContent(
+                uiState = StoreUiState(isLoading = false, gifts = FakeRepository.gifts.toList()),
+                onGiftSelected = {},
+                onRetry = {}
+            )
+        }
     }
 
     @Test
     fun adminScreen() {
-        snapshot { AdminScreen() }
+        snapshot {
+            AdminContent(
+                orders = listOf(
+                    AdminOrder(
+                        order = Order(
+                            giftId = "gift-flower-bouquet",
+                            recipientId = "Mom",
+                            totalPrice = 3_150_000.0,
+                            customerName = "Alex"
+                        ),
+                        giftTitle = "Flower Bouquet"
+                    )
+                ),
+                onAdvanceOrderStatus = {}
+            )
+        }
     }
 
     @Test

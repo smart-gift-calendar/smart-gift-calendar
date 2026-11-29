@@ -122,10 +122,29 @@
     <string name="order_placed">سفارش ثبت شد! جمع کل: %1$s</string>
     <string name="place_order">ثبت سفارش</string>
 
+    <!-- Store, gift details and checkout -->
+    <string name="price_format">%1$s تومان</string>
+    <string name="view_details">مشاهده جزئیات</string>
+    <string name="gift_details">جزئیات هدیه</string>
+    <string name="gift_not_found">این هدیه پیدا نشد.</string>
+    <string name="store_empty">هدیه‌ای برای نمایش نیست.</string>
+    <string name="store_error">بارگذاری هدیه‌ها ناموفق بود.</string>
+    <string name="retry">تلاش دوباره</string>
+    <string name="checkout">پرداخت</string>
+    <string name="proceed_to_checkout">ادامه به پرداخت</string>
+    <string name="complete_order">تکمیل سفارش</string>
+    <string name="apply">اعمال</string>
+    <string name="invalid_discount_code">کد تخفیف معتبر نیست.</string>
+    <string name="discount_applied">کد %1$s اعمال شد (%2$d٪ تخفیف)</string>
+    <string name="recipient_required">نام گیرنده الزامی است.</string>
+    <string name="order_save_failed">ثبت سفارش ناموفق بود. دوباره تلاش کنید.</string>
+    <string name="back_to_home">بازگشت به خانه</string>
+
     <!-- Admin -->
     <string name="admin_panel_title">پنل مدیریت</string>
     <string name="admin_panel_subtitle">مدیریت سفارش‌ها، هدیه‌ها و کدهای تخفیف.</string>
     <string name="orders">سفارش‌ها</string>
+    <string name="no_orders">هنوز سفارشی ثبت نشده است.</string>
     <string name="gifts">هدیه‌ها</string>
     <string name="discount_codes">کدهای تخفیف</string>
     <string name="gift_for_recipient">%1$s برای %2$s</string>

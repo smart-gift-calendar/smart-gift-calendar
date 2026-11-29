@@ -19,6 +19,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -27,18 +28,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.repository.FakeRepository
 import com.smartgiftcalendar.app.domain.models.Gift
-import com.smartgiftcalendar.app.domain.models.OrderStatus
+import com.smartgiftcalendar.app.domain.models.Order
+import com.smartgiftcalendar.app.presentation.ui.components.formatPrice
+import com.smartgiftcalendar.app.presentation.viewmodels.AdminOrder
+import com.smartgiftcalendar.app.presentation.viewmodels.AdminViewModel
 import java.time.LocalDate
 
+/** Admin panel; the orders tab reads the orders stored by checkout in Room. */
 @Composable
-fun AdminScreen() {
+fun AdminScreen(viewModel: AdminViewModel = hiltViewModel()) {
+    val orders by viewModel.orders.collectAsState()
+    AdminContent(orders = orders, onAdvanceOrderStatus = viewModel::advanceStatus)
+}
+
+/** Stateless admin panel, rendered from [orders]; used by the screenshots too. */
+@Composable
+fun AdminContent(
+    orders: List<AdminOrder>,
+    onAdvanceOrderStatus: (Order) -> Unit,
+    modifier: Modifier = Modifier
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(stringResource(R.string.orders), stringResource(R.string.gifts), stringResource(R.string.discount_codes))
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize()) {
         Text(
             stringResource(R.string.admin_panel_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -53,7 +70,7 @@ fun AdminScreen() {
         }
 
         when (selectedTab) {
-            0 -> OrdersTab()
+            0 -> OrdersTab(orders = orders, onAdvanceOrderStatus = onAdvanceOrderStatus)
             1 -> GiftsTab()
             2 -> DiscountCodesTab()
         }
@@ -61,35 +78,35 @@ fun AdminScreen() {
 }
 
 @Composable
-private fun OrdersTab() {
+private fun OrdersTab(orders: List<AdminOrder>, onAdvanceOrderStatus: (Order) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item { Text(stringResource(R.string.orders), style = MaterialTheme.typography.titleLarge) }
-        items(FakeRepository.orders, key = { it.id }) { order ->
+        if (orders.isEmpty()) {
+            item { Text(stringResource(R.string.no_orders), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        items(orders, key = { it.order.id }) { item ->
+            val order = item.order
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        stringResource(
-                            R.string.gift_for_recipient,
-                            FakeRepository.giftById(order.giftId)?.title ?: order.giftId,
-                            order.recipientId
-                        ),
+                        stringResource(R.string.gift_for_recipient, item.giftTitle, order.recipientId),
                         style = MaterialTheme.typography.titleMedium
                     )
                     Text(stringResource(R.string.customer_label, order.customerName))
-                    Text(stringResource(R.string.final_price, "$${"%.2f".format(order.totalPrice)}"))
+                    Text(
+                        stringResource(
+                            R.string.final_price,
+                            stringResource(R.string.price_format, formatPrice(order.totalPrice))
+                        )
+                    )
                     Text(stringResource(R.string.status_label, stringResource(order.status.labelRes)))
                     // Change status with a simple button.
-                    Button(onClick = {
-                        val next = when (order.status) {
-                            OrderStatus.PENDING -> OrderStatus.PROCESSING
-                            OrderStatus.PROCESSING -> OrderStatus.DELIVERED
-                            OrderStatus.DELIVERED -> OrderStatus.PENDING
-                        }
-                        FakeRepository.updateOrderStatus(order.id, next)
-                    }) { Text(stringResource(R.string.change_status)) }
+                    Button(onClick = { onAdvanceOrderStatus(order) }) {
+                        Text(stringResource(R.string.change_status))
+                    }
                 }
             }
         }

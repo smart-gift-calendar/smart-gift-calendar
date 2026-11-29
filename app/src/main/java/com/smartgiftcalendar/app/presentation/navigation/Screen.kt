@@ -26,6 +26,22 @@ sealed class Screen(
     /** Invite screen, pushed from the Profile tab rather than shown in the bottom bar. */
     data object Invite : Screen(route = "invite", titleRes = R.string.invite_friends)
 
+    /** Gift details, reached from the store grid. */
+    data object GiftDetail : Screen(route = "gift/{giftId}", titleRes = R.string.gift_details) {
+        const val ARG_GIFT_ID = "giftId"
+
+        /** Concrete route for one gift. */
+        fun routeFor(giftId: String): String = "gift/$giftId"
+    }
+
+    /** Checkout for one gift, reached from the details screen. */
+    data object Checkout : Screen(route = "checkout/{giftId}", titleRes = R.string.checkout) {
+        const val ARG_GIFT_ID = "giftId"
+
+        /** Concrete route for one gift. */
+        fun routeFor(giftId: String): String = "checkout/$giftId"
+    }
+
     /** B2B destination, only opened by company accounts. */
     data object OrgDashboard : Screen(route = "org_dashboard", titleRes = R.string.org_dashboard)
 
@@ -42,7 +58,7 @@ sealed class Screen(
         val bottomBarDestinations: List<Screen> = listOf(Home, Store, Profile)
 
         private val allScreens: List<Screen> = listOf(
-            Login, Register, Home, Store, Profile, Invite, OrgDashboard, Admin
+            Login, Register, Home, Store, Profile, Invite, GiftDetail, Checkout, OrgDashboard, Admin
         )
 
         /** Maps a NavHost route back to its destination, or null when it is unknown. */

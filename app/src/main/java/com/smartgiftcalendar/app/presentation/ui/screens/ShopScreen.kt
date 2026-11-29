@@ -2,107 +2,135 @@ package com.smartgiftcalendar.app.presentation.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.repository.FakeRepository
 import com.smartgiftcalendar.app.domain.models.Gift
+import com.smartgiftcalendar.app.presentation.ui.components.EmptyBox
+import com.smartgiftcalendar.app.presentation.ui.components.ErrorBox
+import com.smartgiftcalendar.app.presentation.ui.components.GiftImage
+import com.smartgiftcalendar.app.presentation.ui.components.LoadingBox
+import com.smartgiftcalendar.app.presentation.ui.components.formatPrice
+import com.smartgiftcalendar.app.presentation.viewmodels.StoreUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.StoreViewModel
+
+/**
+ * Store tab: the cached catalogue from [StoreViewModel] as a two-column grid. Tapping a card opens
+ * the gift details, where the checkout flow starts.
+ */
+@Composable
+fun ShopScreen(
+    onGiftSelected: (String) -> Unit,
+    viewModel: StoreViewModel = hiltViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsState()
+    ShopContent(
+        uiState = uiState,
+        onGiftSelected = onGiftSelected,
+        onRetry = viewModel::refresh
+    )
+}
+
+/** Stateless store grid, rendered from [uiState]; used by the screenshots too. */
+@Composable
+fun ShopContent(
+    uiState: StoreUiState,
+    onGiftSelected: (String) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    when {
+        uiState.isLoading -> LoadingBox(modifier = modifier)
+        uiState.hasError -> ErrorBox(
+            message = stringResource(R.string.store_error),
+            modifier = modifier,
+            onRetry = onRetry
+        )
+        uiState.isEmpty -> EmptyBox(
+            message = stringResource(R.string.store_empty),
+            modifier = modifier
+        )
+        else -> GiftGrid(
+            gifts = uiState.gifts,
+            onGiftSelected = onGiftSelected,
+            modifier = modifier
+        )
+    }
+}
 
 @Composable
-fun ShopScreen() {
-    var selectedGift by remember { mutableStateOf<Gift?>(FakeRepository.gifts.firstOrNull()) }
-    var customerName by remember { mutableStateOf(FakeRepository.currentUser.value.name) }
-    var recipientName by remember { mutableStateOf("") }
-    var discountCode by remember { mutableStateOf(FakeRepository.availableDiscountForUser()?.code ?: "") }
-    var message by remember { mutableStateOf<String?>(null) }
-
-    val selectGiftError = stringResource(R.string.select_gift_error)
-    val enterNameRecipientError = stringResource(R.string.enter_name_recipient_error)
-
-    val discount = discountCode.trim().uppercase().takeIf { it.isNotEmpty() }
-        ?.let { code -> FakeRepository.discountCodes.firstOrNull { it.code.equals(code, true) && it.active } }
-    val estimate = selectedGift?.price ?: 0.0
-    val discountAmount = estimate * (discount?.percent ?: 0) / 100.0
-    val total = estimate - discountAmount
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+private fun GiftGrid(
+    gifts: List<Gift>,
+    onGiftSelected: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(vertical = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        item {
-            Text(stringResource(R.string.gift_shop), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.gift_shop_desc), style = MaterialTheme.typography.bodyMedium)
-            FakeRepository.availableDiscountForUser()?.let {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(stringResource(R.string.invite_discount_available, it.code, it.percent))
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column {
+                Text(stringResource(R.string.gift_shop), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.gift_shop_desc), style = MaterialTheme.typography.bodyMedium)
             }
         }
+        items(gifts, key = { it.id }) { gift ->
+            GiftCard(gift = gift, onGiftSelected = onGiftSelected)
+        }
+    }
+}
 
-        items(FakeRepository.gifts, key = { it.id }) { gift ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.padding(12.dp)) {
-                    RadioButton(selected = selectedGift?.id == gift.id, onClick = { selectedGift = gift })
-                    Column(modifier = Modifier.padding(start = 8.dp)) {
-                        Text(gift.title, style = MaterialTheme.typography.titleMedium)
-                        Text(gift.description)
-                        Text("$${"%.2f".format(gift.price)}")
-                    }
+@Composable
+private fun GiftCard(gift: Gift, onGiftSelected: (String) -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column {
+            GiftImage(gift = gift)
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = gift.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.price_format, formatPrice(gift.price)),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = { onGiftSelected(gift.id) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.view_details))
                 }
             }
         }
-
-        item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.order_details), style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(value = customerName, onValueChange = { customerName = it }, label = { Text(stringResource(R.string.your_name)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = recipientName, onValueChange = { recipientName = it }, label = { Text(stringResource(R.string.recipient)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = discountCode, onValueChange = { discountCode = it }, label = { Text(stringResource(R.string.discount_code)) }, modifier = Modifier.fillMaxWidth())
-                    Text(stringResource(R.string.price_estimate), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.subtotal, "$${"%.2f".format(estimate)}"))
-                    Text(stringResource(R.string.discount, discount?.percent ?: 0, "$${"%.2f".format(discountAmount)}"))
-                    Text(stringResource(R.string.total, "$${"%.2f".format(total)}"), style = MaterialTheme.typography.titleMedium)
-                    message?.let { msg ->
-                        val text = if (msg.startsWith("OK:")) stringResource(R.string.order_placed, msg.removePrefix("OK:")) else msg
-                        Text(text, color = MaterialTheme.colorScheme.primary)
-                    }
-                    Button(
-                        onClick = {
-                            val gift = selectedGift
-                            when {
-                                gift == null -> message = selectGiftError
-                                customerName.isBlank() || recipientName.isBlank() -> message = enterNameRecipientError
-                                else -> {
-                                    val order = FakeRepository.placeOrder(customerName.trim(), gift, recipientName.trim(), discountCode)
-                                    message = "OK:$${"%.2f".format(order.totalPrice)}"
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.place_order)) }
-                }
-            }
-        }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
