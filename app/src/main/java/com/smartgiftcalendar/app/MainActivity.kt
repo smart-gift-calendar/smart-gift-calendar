@@ -10,10 +10,12 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import dagger.hilt.android.AndroidEntryPoint
 import com.smartgiftcalendar.app.notifications.ReminderNotifier
-import com.smartgiftcalendar.app.ui.SmartGiftApp
-import com.smartgiftcalendar.app.ui.theme.SmartGiftCalendarTheme
+import com.smartgiftcalendar.app.presentation.ui.SmartGiftApp
+import com.smartgiftcalendar.app.presentation.ui.theme.SmartGiftCalendarTheme
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()

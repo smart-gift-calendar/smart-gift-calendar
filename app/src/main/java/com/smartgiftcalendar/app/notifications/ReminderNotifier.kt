@@ -10,7 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.FakeRepository
+import com.smartgiftcalendar.app.data.repository.FakeRepository
 
 object ReminderNotifier {
     private const val CHANNEL_ID = "birthday_reminders"
