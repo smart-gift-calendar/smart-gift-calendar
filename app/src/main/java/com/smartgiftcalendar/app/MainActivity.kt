@@ -8,12 +8,18 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import dagger.hilt.android.AndroidEntryPoint
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.smartgiftcalendar.app.notifications.ReminderNotifier
-import com.smartgiftcalendar.app.presentation.ui.SmartGiftApp
+import com.smartgiftcalendar.app.presentation.navigation.AuthNavGraph
+import com.smartgiftcalendar.app.presentation.ui.components.MainScaffold
 import com.smartgiftcalendar.app.presentation.ui.theme.SmartGiftCalendarTheme
+import com.smartgiftcalendar.app.presentation.viewmodels.SessionUiState
+import com.smartgiftcalendar.app.presentation.viewmodels.SessionViewModel
+import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -35,7 +41,18 @@ class MainActivity : ComponentActivity() {
             // Apply RTL layout direction across the whole app.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 SmartGiftCalendarTheme {
-                    SmartGiftApp()
+                    // The saved session decides between the auth graph and the main scaffold.
+                    val sessionViewModel: SessionViewModel = hiltViewModel()
+                    val sessionState by sessionViewModel.uiState.collectAsState()
+
+                    when (val state = sessionState) {
+                        SessionUiState.Loading -> Unit
+                        SessionUiState.SignedOut -> AuthNavGraph()
+                        is SessionUiState.SignedIn -> MainScaffold(
+                            user = state.user,
+                            onLogout = sessionViewModel::logout
+                        )
+                    }
                 }
             }
         }

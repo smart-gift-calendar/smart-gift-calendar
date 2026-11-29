@@ -49,6 +49,8 @@
     <string name="company_panel_desc">مدیریت رویدادهای کارکنان و سفارش‌های شرکتی</string>
     <string name="logout">خروج</string>
     <string name="account_menu">منوی حساب کاربری</string>
+    <string name="profile">پروفایل</string>
+    <string name="org_dashboard">داشبورد سازمانی</string>
 
     <!-- Calendar -->
     <string name="smart_calendar">تقویم هوشمند</string>

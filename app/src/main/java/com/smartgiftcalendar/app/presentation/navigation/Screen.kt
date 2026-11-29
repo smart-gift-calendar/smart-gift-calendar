@@ -1,0 +1,48 @@
+package com.smartgiftcalendar.app.presentation.navigation
+
+import androidx.annotation.StringRes
+import com.smartgiftcalendar.app.R
+
+/**
+ * Every destination of the app, with the route used by the navigation graph and the title the
+ * [com.smartgiftcalendar.app.presentation.ui.components.MainScaffold] top bar shows.
+ */
+sealed class Screen(
+    val route: String,
+    @StringRes val titleRes: Int
+) {
+
+    data object Login : Screen(route = "login", titleRes = R.string.login)
+
+    data object Register : Screen(route = "register", titleRes = R.string.sign_up)
+
+    /** Home is the calendar view of the signed-in user. */
+    data object Home : Screen(route = "home", titleRes = R.string.calendar)
+
+    data object Store : Screen(route = "store", titleRes = R.string.shop)
+
+    data object Profile : Screen(route = "profile", titleRes = R.string.profile)
+
+    /** B2B destination, only opened by company accounts. */
+    data object OrgDashboard : Screen(route = "org_dashboard", titleRes = R.string.org_dashboard)
+
+    /** Store management destination, only opened by admin accounts. */
+    data object Admin : Screen(route = "admin", titleRes = R.string.admin_panel)
+
+    /** The bottom bar is only part of the main tabs, never of auth or the B2B panel. */
+    val showsBottomBar: Boolean
+        get() = this == Home || this == Store || this == Profile
+
+    companion object {
+
+        /** Tabs shown in the bottom bar, in layout order (right to left in RTL). */
+        val bottomBarDestinations: List<Screen> = listOf(Home, Store, Profile)
+
+        private val allScreens: List<Screen> = listOf(
+            Login, Register, Home, Store, Profile, OrgDashboard, Admin
+        )
+
+        /** Maps a NavHost route back to its destination, or null when it is unknown. */
+        fun fromRoute(route: String?): Screen? = allScreens.firstOrNull { it.route == route }
+    }
+}

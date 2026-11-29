@@ -10,7 +10,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
 import com.smartgiftcalendar.app.domain.models.SessionUser
 import com.smartgiftcalendar.app.domain.models.UserRole
-import com.smartgiftcalendar.app.presentation.ui.MainScaffoldShell
+import com.smartgiftcalendar.app.presentation.navigation.Screen
+import com.smartgiftcalendar.app.presentation.ui.components.MainScaffoldContent
 import com.smartgiftcalendar.app.presentation.viewmodels.LoginUiState
 import com.smartgiftcalendar.app.presentation.viewmodels.SignUpUiState
 import com.smartgiftcalendar.app.presentation.ui.screens.AdminScreen
@@ -132,22 +133,16 @@ class ScreenshotTests {
     // Main scaffold with the bars for each role; the navigation host is not part of the shell.
     private fun scaffoldSnapshot(user: SessionUser) {
         snapshot {
-            MainScaffoldShell(
+            MainScaffoldContent(
+                titleRes = R.string.calendar,
+                selectedScreen = Screen.Home,
                 user = user,
-                selectedRoute = "dashboard",
+                showBottomBar = true,
                 onTabSelected = {},
                 onLogout = {}
             ) { innerPadding ->
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                    DashboardScreen(
-                        user = user,
-                        onOpenCalendar = {},
-                        onOpenInvite = {},
-                        onOpenShop = {},
-                        onOpenAdmin = {},
-                        onOpenCompany = {},
-                        onLogout = {}
-                    )
+                    CalendarScreen()
                 }
             }
         }
