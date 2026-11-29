@@ -10,28 +10,28 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.AuthRepository
+import com.smartgiftcalendar.app.ui.auth.LoginUiState
 
+/** Stateless login form; [uiState] carries the typed values and any error. */
 @Composable
-fun LoginScreen() {
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
-    val wrongCredentials = stringResource(R.string.wrong_credentials)
-
+fun LoginScreen(
+    uiState: LoginUiState,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLogin: () -> Unit,
+    onNavigateToSignUp: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -40,36 +40,36 @@ fun LoginScreen() {
                 Text(stringResource(R.string.login_title), style = MaterialTheme.typography.headlineMedium)
                 Text(stringResource(R.string.login_subtitle), style = MaterialTheme.typography.bodyMedium)
 
-                // Fake local login fields.
                 OutlinedTextField(
-                    value = username,
-                    onValueChange = { username = it },
-                    label = { Text(stringResource(R.string.username)) },
+                    value = uiState.email,
+                    onValueChange = onEmailChange,
+                    label = { Text(stringResource(R.string.email)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true
                 )
                 OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
+                    value = uiState.password,
+                    onValueChange = onPasswordChange,
                     label = { Text(stringResource(R.string.password)) },
                     modifier = Modifier.fillMaxWidth(),
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation()
                 )
 
-                // Show error for invalid credentials.
-                error?.let {
-                    Text(it, color = MaterialTheme.colorScheme.error)
+                // Persian error for validation and wrong credentials.
+                uiState.errorRes?.let {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.error)
                 }
 
                 Button(
-                    onClick = {
-                        val ok = AuthRepository.login(username, password)
-                        error = if (ok) null else wrongCredentials
-                    },
+                    onClick = onLogin,
+                    enabled = !uiState.isSubmitting,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(stringResource(R.string.login))
+                }
+                TextButton(onClick = onNavigateToSignUp, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.no_account))
                 }
             }
         }

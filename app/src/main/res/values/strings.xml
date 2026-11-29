@@ -13,6 +13,21 @@
     <string name="login">ورود</string>
     <string name="wrong_credentials">نام کاربری یا رمز عبور اشتباه است.</string>
 
+    <!-- Authentication -->
+    <string name="email">ایمیل</string>
+    <string name="signup_title">ساخت حساب کاربری</string>
+    <string name="signup_subtitle">برای استفاده از تقویم هوشمند هدیه ثبت‌نام کنید</string>
+    <string name="confirm_password">تکرار رمز عبور</string>
+    <string name="sign_up">ثبت‌نام</string>
+    <string name="no_account">حساب کاربری ندارید؟ ثبت‌نام کنید</string>
+    <string name="have_account">قبلاً ثبت‌نام کرده‌اید؟ وارد شوید</string>
+    <string name="auth_error_empty_fields">همه فیلدها را پر کنید.</string>
+    <string name="auth_error_invalid_email">ایمیل وارد شده معتبر نیست.</string>
+    <string name="auth_error_short_password">رمز عبور باید حداقل ۶ کاراکتر باشد.</string>
+    <string name="auth_error_password_mismatch">رمز عبور و تکرار آن یکسان نیستند.</string>
+    <string name="auth_error_duplicate_email">این ایمیل قبلاً ثبت شده است.</string>
+    <string name="auth_error_wrong_credentials">ایمیل یا رمز عبور اشتباه است.</string>
+
     <!-- Roles -->
     <string name="role_user">کاربر عادی</string>
     <string name="role_admin">مدیر فروشگاه</string>

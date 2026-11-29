@@ -4,9 +4,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
-import com.smartgiftcalendar.app.data.AuthRepository
-import com.smartgiftcalendar.app.data.UserAccount
+import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
+import com.smartgiftcalendar.app.ui.auth.LoginUiState
+import com.smartgiftcalendar.app.ui.auth.SignUpUiState
 import com.smartgiftcalendar.app.ui.screens.AdminScreen
 import com.smartgiftcalendar.app.ui.screens.CalendarScreen
 import com.smartgiftcalendar.app.ui.screens.CompanyScreen
@@ -14,6 +15,7 @@ import com.smartgiftcalendar.app.ui.screens.DashboardScreen
 import com.smartgiftcalendar.app.ui.screens.InviteScreen
 import com.smartgiftcalendar.app.ui.screens.LoginScreen
 import com.smartgiftcalendar.app.ui.screens.ShopScreen
+import com.smartgiftcalendar.app.ui.screens.SignUpScreen
 import com.smartgiftcalendar.app.ui.theme.SmartGiftCalendarTheme
 import org.junit.Rule
 import org.junit.Test
@@ -35,30 +37,90 @@ class ScreenshotTests {
 
     @Test
     fun loginScreen() {
-        snapshot { LoginScreen() }
+        snapshot {
+            LoginScreen(
+                uiState = LoginUiState(email = "user@smartgift.app", password = "1234"),
+                onEmailChange = {},
+                onPasswordChange = {},
+                onLogin = {},
+                onNavigateToSignUp = {}
+            )
+        }
+    }
+
+    @Test
+    fun loginScreenError() {
+        snapshot {
+            LoginScreen(
+                uiState = LoginUiState(
+                    email = "user@smartgift.app",
+                    errorRes = R.string.auth_error_wrong_credentials
+                ),
+                onEmailChange = {},
+                onPasswordChange = {},
+                onLogin = {},
+                onNavigateToSignUp = {}
+            )
+        }
+    }
+
+    @Test
+    fun signUpScreen() {
+        snapshot {
+            SignUpScreen(
+                uiState = SignUpUiState(name = "Alex User", email = "alex@smartgift.app"),
+                onNameChange = {},
+                onEmailChange = {},
+                onPasswordChange = {},
+                onConfirmPasswordChange = {},
+                onSignUp = {},
+                onNavigateToLogin = {}
+            )
+        }
     }
 
     @Test
     fun dashboardUser() {
-        AuthRepository.currentAccount.value = UserAccount("user", "1234", "Alex User", UserRole.USER)
         snapshot {
-            DashboardScreen({}, {}, {}, {}, {})
+            DashboardScreen(
+                user = SessionUser(1, "Alex User", UserRole.USER),
+                onOpenCalendar = {},
+                onOpenInvite = {},
+                onOpenShop = {},
+                onOpenAdmin = {},
+                onOpenCompany = {},
+                onLogout = {}
+            )
         }
     }
 
     @Test
     fun dashboardAdmin() {
-        AuthRepository.currentAccount.value = UserAccount("admin", "admin123", "Sam Admin", UserRole.ADMIN)
         snapshot {
-            DashboardScreen({}, {}, {}, {}, {})
+            DashboardScreen(
+                user = SessionUser(2, "Sam Admin", UserRole.ADMIN),
+                onOpenCalendar = {},
+                onOpenInvite = {},
+                onOpenShop = {},
+                onOpenAdmin = {},
+                onOpenCompany = {},
+                onLogout = {}
+            )
         }
     }
 
     @Test
     fun dashboardCompany() {
-        AuthRepository.currentAccount.value = UserAccount("company", "1234", "Casey Company", UserRole.COMPANY)
         snapshot {
-            DashboardScreen({}, {}, {}, {}, {})
+            DashboardScreen(
+                user = SessionUser(3, "Casey Company", UserRole.COMPANY),
+                onOpenCalendar = {},
+                onOpenInvite = {},
+                onOpenShop = {},
+                onOpenAdmin = {},
+                onOpenCompany = {},
+                onLogout = {}
+            )
         }
     }
 

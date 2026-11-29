@@ -16,19 +16,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.AuthRepository
+import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
 
+/** Stateless dashboard for the signed-in [user]; role panels stay hidden for other roles. */
 @Composable
 fun DashboardScreen(
+    user: SessionUser,
     onOpenCalendar: () -> Unit,
     onOpenInvite: () -> Unit,
     onOpenShop: () -> Unit,
     onOpenAdmin: () -> Unit,
-    onOpenCompany: () -> Unit
+    onOpenCompany: () -> Unit,
+    onLogout: () -> Unit
 ) {
-    val account = AuthRepository.currentAccount.value ?: return
-
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -36,8 +37,8 @@ fun DashboardScreen(
         item {
             Text(stringResource(R.string.dashboard), style = MaterialTheme.typography.headlineMedium)
             // Welcome message with name and role.
-            Text(stringResource(R.string.welcome_user, account.displayName), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.role_label, stringResource(account.role.labelRes)), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.welcome_user, user.name), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.role_label, stringResource(user.role.labelRes)), style = MaterialTheme.typography.bodyMedium)
         }
 
         item { DashboardCard(stringResource(R.string.calendar), stringResource(R.string.calendar_desc), onOpenCalendar) }
@@ -45,15 +46,15 @@ fun DashboardScreen(
         item { DashboardCard(stringResource(R.string.shop), stringResource(R.string.shop_desc), onOpenShop) }
 
         // Show role-specific panels only when allowed.
-        if (account.role == UserRole.ADMIN) {
+        if (user.role == UserRole.ADMIN) {
             item { DashboardCard(stringResource(R.string.admin_panel), stringResource(R.string.admin_panel_desc), onOpenAdmin) }
         }
-        if (account.role == UserRole.COMPANY) {
+        if (user.role == UserRole.COMPANY) {
             item { DashboardCard(stringResource(R.string.company_panel), stringResource(R.string.company_panel_desc), onOpenCompany) }
         }
 
         item {
-            Button(onClick = { AuthRepository.logout() }, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.logout))
             }
         }
