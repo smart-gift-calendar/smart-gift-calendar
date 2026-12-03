@@ -29,7 +29,7 @@ jobs:
         run: gradle assembleDebug --stacktrace
 
       - name: Run unit tests
-        run: gradle testDebugUnitTest --tests "com.smartgiftcalendar.app.data.*Test" --stacktrace
+        run: gradle testDebugUnitTest --stacktrace
 
       - name: Upload unit test report
         if: always()
@@ -38,8 +38,8 @@ jobs:
           name: unit-test-report
           path: app/build/reports/tests/testDebugUnitTest
 
-      - name: Record Paparazzi screenshots
-        run: gradle recordPaparazziDebug --stacktrace
+      - name: Verify Paparazzi screenshots
+        run: gradle verifyPaparazziDebug --stacktrace
 
       - name: Upload screenshots
         uses: actions/upload-artifact@v4

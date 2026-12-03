@@ -46,6 +46,13 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
+// Screenshot tests belong to Paparazzi's own tasks, so the plain unit test run stays pure JVM tests.
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") {
+        filter { excludeTestsMatching("com.smartgiftcalendar.app.ScreenshotTests") }
+    }
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
