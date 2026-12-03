@@ -46,3 +46,8 @@ jobs:
           git add app/src/test/snapshots
           git commit -m "record paparazzi screenshot baselines: $REASON"
           git push
+
+      # Confirms the baselines just recorded also pass verification, in the same run.
+      # --rerun-tasks: the test task has to run again instead of being up to date after the record above.
+      - name: Verify the recorded baselines
+        run: gradle verifyPaparazziDebug --rerun-tasks --stacktrace
