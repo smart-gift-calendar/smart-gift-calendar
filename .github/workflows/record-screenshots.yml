@@ -1,0 +1,48 @@
+name: Record screenshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why the new baselines are accepted
+        required: false
+        default: accept the new screenshots
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Record Paparazzi baselines
+        run: gradle recordPaparazziDebug --stacktrace
+
+      - name: Commit and push baselines
+        env:
+          REASON: ${{ inputs.reason }}
+        run: |
+          if [ -z "$(git status --porcelain app/src/test/snapshots)" ]; then
+            echo "Baselines already match the current UI; nothing to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/src/test/snapshots
+          git commit -m "record paparazzi screenshot baselines: $REASON"
+          git push
