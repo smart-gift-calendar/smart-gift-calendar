@@ -28,8 +28,10 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Run unit tests
-        run: gradle testDebugUnitTest --stacktrace
+      # verifyPaparazziDebug runs the whole testDebugUnitTest task with snapshot comparison,
+      # so the pure unit tests run here too.
+      - name: Run unit tests and verify screenshots
+        run: gradle verifyPaparazziDebug --stacktrace
 
       - name: Upload unit test report
         if: always()
@@ -37,15 +39,6 @@ jobs:
         with:
           name: unit-test-report
           path: app/build/reports/tests/testDebugUnitTest
-
-      - name: Verify Paparazzi screenshots
-        run: gradle verifyPaparazziDebug --stacktrace
-
-      - name: Upload screenshots
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: app/src/test/snapshots
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

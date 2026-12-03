@@ -46,21 +46,6 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// Paparazzi records and verifies by running testDebugUnitTest itself, so the screenshot test class is
-// excluded only for plain unit test runs; the record/verify tasks still run it.
-gradle.taskGraph.whenReady {
-    val paparazziRun = allTasks.any {
-        it.name == "recordPaparazziDebug" || it.name == "verifyPaparazziDebug"
-    }
-    if (!paparazziRun) {
-        tasks.withType<Test>().configureEach {
-            if (name == "testDebugUnitTest") {
-                filter { excludeTestsMatching("com.smartgiftcalendar.app.ScreenshotTests") }
-            }
-        }
-    }
-}
-
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
