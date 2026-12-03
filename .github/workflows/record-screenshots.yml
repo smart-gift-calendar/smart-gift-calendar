@@ -33,9 +33,10 @@ jobs:
       - name: Record Paparazzi baselines
         run: gradle recordPaparazziDebug --stacktrace
 
-      # --rerun-tasks: the test task has to run again instead of being up to date after the record above.
+      # The plugin declares paparazzi.test.verify as a test input, so this reruns the test task
+      # instead of being up to date after the record above.
       - name: Verify the recorded baselines
-        run: gradle verifyPaparazziDebug --rerun-tasks --stacktrace
+        run: gradle verifyPaparazziDebug --stacktrace
 
       # Only reached when the verification above passed, so a baseline that does not verify is never committed.
       - name: Commit and push baselines
