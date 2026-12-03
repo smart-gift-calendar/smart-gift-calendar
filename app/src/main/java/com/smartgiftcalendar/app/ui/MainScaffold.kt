@@ -6,19 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.AdminPanelSettings
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material.icons.outlined.AdminPanelSettings
-import androidx.compose.material.icons.outlined.Business
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -60,51 +47,6 @@ import com.smartgiftcalendar.app.ui.screens.ShopScreen
 import com.smartgiftcalendar.app.ui.theme.SemanticColors
 import com.smartgiftcalendar.app.ui.theme.Spacing
 
-private const val DASHBOARD_ROUTE = "dashboard"
-private const val CALENDAR_ROUTE = "calendar"
-private const val SHOP_ROUTE = "shop"
-private const val INVITE_ROUTE = "invite"
-private const val ADMIN_ROUTE = "admin"
-private const val COMPANY_ROUTE = "company"
-
-/** One bottom-bar destination tied to a [NavHost] route. */
-private data class MainTab(
-    val route: String,
-    val labelRes: Int,
-    val filledIcon: ImageVector,
-    val outlinedIcon: ImageVector
-)
-
-/** Each role only gets the tabs it may open; panels stay out of reach for normal users. */
-private fun mainTabsFor(role: UserRole): List<MainTab> = when (role) {
-    UserRole.USER -> listOf(
-        MainTab(DASHBOARD_ROUTE, R.string.dashboard, Icons.Filled.Home, Icons.Outlined.Home),
-        MainTab(CALENDAR_ROUTE, R.string.calendar, Icons.Filled.CalendarMonth, Icons.Outlined.CalendarMonth),
-        MainTab(SHOP_ROUTE, R.string.shop, Icons.Filled.ShoppingBag, Icons.Outlined.ShoppingBag),
-        MainTab(INVITE_ROUTE, R.string.invite_link, Icons.Filled.Link, Icons.Outlined.Link)
-    )
-
-    UserRole.ADMIN -> listOf(
-        MainTab(DASHBOARD_ROUTE, R.string.dashboard, Icons.Filled.Home, Icons.Outlined.Home),
-        MainTab(
-            ADMIN_ROUTE,
-            R.string.admin_panel,
-            Icons.Filled.AdminPanelSettings,
-            Icons.Outlined.AdminPanelSettings
-        )
-    )
-
-    UserRole.COMPANY -> listOf(
-        MainTab(DASHBOARD_ROUTE, R.string.dashboard, Icons.Filled.Home, Icons.Outlined.Home),
-        MainTab(
-            COMPANY_ROUTE,
-            R.string.company_panel,
-            Icons.Filled.Business,
-            Icons.Outlined.Business
-        )
-    )
-}
-
 /**
  * Signed-in shell: top bar with the current screen title and account menu, bottom tabs per role.
  * Login and sign-up live outside this scaffold, so both bars are hidden there.
@@ -113,44 +55,35 @@ private fun mainTabsFor(role: UserRole): List<MainTab> = when (role) {
 fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: DASHBOARD_ROUTE
+    val currentRoute = backStackEntry?.destination?.route ?: AppDestinations.dashboard.route
 
     MainScaffoldShell(
         user = user,
         selectedRoute = currentRoute,
-        onTabSelected = { route -> navController.navigateToTab(route) },
+        onTabSelected = { route -> navController.navigateToTab(route, user.role) },
         onLogout = onLogout
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = DASHBOARD_ROUTE,
+            startDestination = AppDestinations.dashboard.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(DASHBOARD_ROUTE) {
+            composable(AppDestinations.dashboard.route) {
                 DashboardScreen(
                     user = user,
-                    onOpenCalendar = { navController.navigateToTab(CALENDAR_ROUTE) },
-                    onOpenInvite = { navController.navigateToTab(INVITE_ROUTE) },
-                    onOpenShop = { navController.navigateToTab(SHOP_ROUTE) },
-                    // Role-protected destinations stay closed unless the role allows them.
-                    onOpenAdmin = {
-                        if (user.role.canAccessAdminPanel()) navController.navigateToTab(ADMIN_ROUTE)
-                    },
-                    onOpenCompany = {
-                        if (user.role.canAccessCompanyPanel()) navController.navigateToTab(COMPANY_ROUTE)
-                    },
+                    onNavigate = { route -> navController.navigateToTab(route, user.role) },
                     onLogout = onLogout
                 )
             }
-            composable(CALENDAR_ROUTE) { CalendarScreen() }
-            composable(SHOP_ROUTE) { ShopScreen() }
-            composable(INVITE_ROUTE) { InviteScreen() }
+            composable(AppDestinations.calendar.route) { CalendarScreen() }
+            composable(AppDestinations.shop.route) { ShopScreen() }
+            composable(AppDestinations.invite.route) { InviteScreen() }
 
             // Guards are kept here as well, so a wrong role landing on these routes sees a refusal.
-            composable(ADMIN_ROUTE) {
+            composable(AppDestinations.admin.route) {
                 if (user.role.canAccessAdminPanel()) AdminScreen() else AccessDenied()
             }
-            composable(COMPANY_ROUTE) {
+            composable(AppDestinations.company.route) {
                 if (user.role.canAccessCompanyPanel()) CompanyScreen() else AccessDenied()
             }
         }
@@ -158,10 +91,11 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
 }
 
 /**
- * Navigates to [route] as a tab: one entry per tab, the previous tab's state is saved and the
- * back stack is trimmed to the start destination so back never walks through visited tabs.
+ * Navigates to [route] as a tab. The guard asks [AppDestinations] whether that route is a tab of
+ * [role], so neither the bars nor a dashboard shortcut can open a screen the role does not own.
  */
-private fun NavHostController.navigateToTab(route: String) {
+private fun NavHostController.navigateToTab(route: String, role: UserRole) {
+    if (!AppDestinations.isTab(role, route)) return
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
@@ -181,7 +115,7 @@ fun MainScaffoldShell(
     onLogout: () -> Unit,
     content: @Composable (PaddingValues) -> Unit
 ) {
-    val tabs = remember(user.role) { mainTabsFor(user.role) }
+    val tabs = remember(user.role) { AppDestinations.tabsFor(user.role) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -208,7 +142,7 @@ fun MainScaffoldShell(
 
 @Composable
 private fun MainNavigationBar(
-    tabs: List<MainTab>,
+    tabs: List<AppDestination>,
     selectedRoute: String,
     onTabSelected: (String) -> Unit
 ) {
@@ -288,16 +222,10 @@ private fun AccountMenu(user: SessionUser, onLogout: () -> Unit) {
     }
 }
 
+/** Page title taken from the same table the tabs use, so two screens can never disagree. */
 @Composable
 private fun screenTitle(route: String): String = stringResource(
-    when (route) {
-        CALENDAR_ROUTE -> R.string.calendar
-        SHOP_ROUTE -> R.string.shop
-        INVITE_ROUTE -> R.string.invite_link
-        ADMIN_ROUTE -> R.string.admin_panel
-        COMPANY_ROUTE -> R.string.company_panel
-        else -> R.string.dashboard
-    }
+    AppDestinations.find(route)?.labelRes ?: R.string.dashboard
 )
 
 @Composable

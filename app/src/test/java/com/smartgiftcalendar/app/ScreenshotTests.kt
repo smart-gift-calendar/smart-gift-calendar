@@ -89,11 +89,7 @@ class ScreenshotTests {
         snapshot {
             DashboardScreen(
                 user = SessionUser(1, "Alex User", UserRole.USER),
-                onOpenCalendar = {},
-                onOpenInvite = {},
-                onOpenShop = {},
-                onOpenAdmin = {},
-                onOpenCompany = {},
+                onNavigate = {},
                 onLogout = {}
             )
         }
@@ -104,11 +100,7 @@ class ScreenshotTests {
         snapshot {
             DashboardScreen(
                 user = SessionUser(2, "Sam Admin", UserRole.ADMIN),
-                onOpenCalendar = {},
-                onOpenInvite = {},
-                onOpenShop = {},
-                onOpenAdmin = {},
-                onOpenCompany = {},
+                onNavigate = {},
                 onLogout = {}
             )
         }
@@ -119,11 +111,7 @@ class ScreenshotTests {
         snapshot {
             DashboardScreen(
                 user = SessionUser(3, "Casey Company", UserRole.COMPANY),
-                onOpenCalendar = {},
-                onOpenInvite = {},
-                onOpenShop = {},
-                onOpenAdmin = {},
-                onOpenCompany = {},
+                onNavigate = {},
                 onLogout = {}
             )
         }
@@ -141,11 +129,7 @@ class ScreenshotTests {
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     DashboardScreen(
                         user = user,
-                        onOpenCalendar = {},
-                        onOpenInvite = {},
-                        onOpenShop = {},
-                        onOpenAdmin = {},
-                        onOpenCompany = {},
+                        onNavigate = {},
                         onLogout = {}
                     )
                 }

@@ -13,7 +13,6 @@
     <string name="dash_admin_hero_title">سفارش‌های در انتظار</string>
     <string name="dash_admin_hero_hint">سفارش‌های جدیدی که منتظر تغییر وضعیت هستند</string>
     <string name="dash_orders_unit">سفارش</string>
-    <string name="dash_order_gift">سفارش هدیه</string>
 
     <!-- Indicators -->
     <string name="dash_kpi_occasions">مناسبت‌های ثبت‌شده</string>

@@ -20,18 +20,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.Cake
-import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,6 +56,8 @@ import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
+import com.smartgiftcalendar.app.ui.AppDestination
+import com.smartgiftcalendar.app.ui.AppDestinations
 import com.smartgiftcalendar.app.ui.theme.JoyfulColors
 import com.smartgiftcalendar.app.ui.theme.PlumTertiary
 import com.smartgiftcalendar.app.ui.theme.Spacing
@@ -71,8 +70,6 @@ private data class Occasion(val name: String, val kindRes: Int, val date: LocalD
 
 /** One indicator card: icon, big value and a short label. */
 private data class Kpi(val icon: ImageVector, val value: String, val label: String)
-
-private data class QuickAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 private data class ChartData(
     val titleRes: Int,
@@ -115,11 +112,7 @@ private val heroPanel = PlumTertiary.copy(alpha = 0.35f)
 @Composable
 fun DashboardScreen(
     user: SessionUser,
-    onOpenCalendar: () -> Unit,
-    onOpenInvite: () -> Unit,
-    onOpenShop: () -> Unit,
-    onOpenAdmin: () -> Unit,
-    onOpenCompany: () -> Unit,
+    onNavigate: (String) -> Unit,
     onLogout: () -> Unit
 ) {
     val monthNames = stringArrayResource(R.array.dash_months)
@@ -184,38 +177,16 @@ fun DashboardScreen(
         )
     }
 
-    // Mirrors the bottom bar: a tile only leads to a screen the role has as a tab, so company
-    // and admin never see calendar/invite/shop shortcuts they cannot navigate back from.
-    val actions: List<QuickAction> = when (user.role) {
-        UserRole.USER -> listOf(
-            QuickAction(Icons.Filled.CalendarMonth, stringResource(R.string.calendar), onOpenCalendar),
-            QuickAction(Icons.Filled.Link, stringResource(R.string.invite_link), onOpenInvite),
-            QuickAction(Icons.Filled.ShoppingBag, stringResource(R.string.shop), onOpenShop)
-        )
-        UserRole.ADMIN -> listOf(
-            QuickAction(Icons.Filled.AdminPanelSettings, stringResource(R.string.admin_panel), onOpenAdmin)
-        )
-        UserRole.COMPANY -> listOf(
-            QuickAction(Icons.Filled.Business, stringResource(R.string.company_panel), onOpenCompany)
-        )
-    }
+    // Shortcuts come from the table that also builds the bottom bar, so the two cannot drift.
+    val shortcuts = AppDestinations.shortcutsFor(user.role)
 
-    // Where each role acts on its occasions: companies stay in their panel, users use the
-    // calendar and the shop.
-    val onManageOccasions: () -> Unit = if (isCompany) onOpenCompany else onOpenCalendar
-    val heroActionLabel = stringResource(
-        if (isAdmin) R.string.admin_panel else R.string.dash_order_gift
-    )
-    val heroAction: () -> Unit = when {
-        isAdmin -> onOpenAdmin
-        isCompany -> onOpenCompany
-        else -> onOpenShop
-    }
-    val heroActionIcon = when {
-        isAdmin -> Icons.Filled.AdminPanelSettings
-        isCompany -> Icons.Filled.Business
-        else -> Icons.Filled.ShoppingBag
-    }
+    // Both destinations come from the shared table, so the dashboard keeps no role mapping.
+    val manageDestination = AppDestinations.occasionsFor(user.role)
+    val onManageOccasions: () -> Unit = { onNavigate(manageDestination.route) }
+    val heroDestination = AppDestinations.primaryActionFor(user.role)
+    val heroActionLabel = stringResource(heroDestination.labelRes)
+    val heroAction: () -> Unit = { onNavigate(heroDestination.route) }
+    val heroActionIcon = heroDestination.filledIcon
     val emptyActionLabel = stringResource(if (isCompany) R.string.add_event else R.string.add_birthday)
     // The empty hint names the screen the button opens, so it changes with the role.
     val emptyHint = stringResource(
@@ -372,15 +343,16 @@ fun DashboardScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 SectionTitle(stringResource(R.string.dash_quick_access))
-                actions.chunked(2).forEachIndexed { rowIndex, rowItems ->
+                shortcuts.chunked(2).forEachIndexed { rowIndex, rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
-                        rowItems.forEachIndexed { colIndex, action ->
+                        rowItems.forEachIndexed { colIndex, destination ->
                             ActionTile(
-                                action = action,
+                                destination = destination,
                                 accent = joyfulPairs[(rowIndex * 2 + colIndex) % joyfulPairs.size],
+                                onClick = { onNavigate(destination.route) },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -900,9 +872,14 @@ private fun MonthlyChartCard(
 }
 
 @Composable
-private fun ActionTile(action: QuickAction, accent: Pair<Color, Color>, modifier: Modifier = Modifier) {
+private fun ActionTile(
+    destination: AppDestination,
+    accent: Pair<Color, Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Card(
-        modifier = modifier.clickable(onClick = action.onClick),
+        modifier = modifier.clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
@@ -920,13 +897,13 @@ private fun ActionTile(action: QuickAction, accent: Pair<Color, Color>, modifier
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = action.icon,
+                    imageVector = destination.filledIcon,
                     contentDescription = null,
                     tint = accent.second,
                     modifier = Modifier.size(20.dp)
                 )
             }
-            Text(text = action.label, style = MaterialTheme.typography.titleSmall)
+            Text(text = stringResource(destination.labelRes), style = MaterialTheme.typography.titleSmall)
         }
     }
 }

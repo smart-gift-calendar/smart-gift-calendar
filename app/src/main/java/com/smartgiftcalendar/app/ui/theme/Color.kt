@@ -37,7 +37,6 @@ object JoyfulColors {
     val bubblegum = Color(0xFFF04E8C)
     val coral = Color(0xFFFF6B6B)
     val amber = Color(0xFFFFB020)
-    val mint = Color(0xFF12B886)
     val sky = Color(0xFF2AA5DC)
     val grape = Color(0xFF8B5CF6)
 
