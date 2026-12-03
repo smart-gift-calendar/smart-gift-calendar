@@ -60,6 +60,7 @@ import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.ui.theme.JoyfulColors
+import com.smartgiftcalendar.app.ui.theme.PlumTertiary
 import com.smartgiftcalendar.app.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.YearMonth
@@ -90,6 +91,18 @@ private val joyfulPairs = listOf(
 )
 
 private val heroGradient = listOf(JoyfulColors.bubblegum, JoyfulColors.coral, JoyfulColors.amber)
+
+/**
+ * Plum scrim laid between the gradient artwork and the copy. The vivid stops are light on
+ * their own, so white text only reaches a 4.5:1 contrast once they are deepened; the hues of
+ * [heroGradient] stay as they are.
+ */
+private val heroScrim = Brush.linearGradient(
+    listOf(PlumTertiary.copy(alpha = 0.30f), PlumTertiary.copy(alpha = 0.55f))
+)
+
+/** Frosted panel behind the big day count: dark glass instead of light, so the number reads. */
+private val heroPanel = PlumTertiary.copy(alpha = 0.35f)
 
 /**
  * Dashboard for the signed-in [user]. It reads the shared in-memory lists in [FakeRepository],
@@ -454,6 +467,11 @@ private fun HeroCard(
                 .clip(CircleShape)
                 .background(Color.White.copy(alpha = 0.12f))
         )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(heroScrim)
+        )
         Row(
             modifier = Modifier.padding(22.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -484,7 +502,7 @@ private fun HeroCard(
                 Text(
                     text = subline,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.92f)
+                    color = Color.White
                 )
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 Button(
@@ -508,7 +526,7 @@ private fun HeroCard(
             Column(
                 modifier = Modifier
                     .clip(RoundedCornerShape(22.dp))
-                    .background(Color.White.copy(alpha = 0.22f))
+                    .background(heroPanel)
                     .padding(horizontal = Spacing.md, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
