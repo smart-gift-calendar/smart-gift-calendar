@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.FakeRepository
+import com.smartgiftcalendar.app.data.OccasionDates
 import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.model.Order
@@ -130,10 +131,10 @@ fun DashboardScreen(
         }
         UserRole.ADMIN -> emptyList<Occasion>()
     }
-    val sorted = occasions.sortedBy { FakeRepository.daysUntil(it.date) }
+    val sorted = occasions.sortedBy { OccasionDates.daysUntil(it.date) }
     val orders = FakeRepository.orders.toList()
     val pendingCount = orders.count { it.status == OrderStatus.PENDING }
-    val soonCount = sorted.count { FakeRepository.daysUntil(it.date) <= 30 }
+    val soonCount = sorted.count { OccasionDates.daysUntil(it.date) <= 30 }
     val activeDiscounts = FakeRepository.discountCodes.count { it.active }
     val giftCount = FakeRepository.gifts.size
 
@@ -254,7 +255,7 @@ fun DashboardScreen(
                     onAction = heroAction
                 )
             } else if (nextOccasion != null) {
-                val days = FakeRepository.daysUntil(nextOccasion.date).toInt()
+                val days = OccasionDates.daysUntil(nextOccasion.date).toInt()
                 HeroCard(
                     eyebrow = stringResource(R.string.dash_next_occasion),
                     headline = nextOccasion.name,
@@ -610,7 +611,7 @@ private fun UpcomingRow(
     accent: Pair<Color, Color>,
     onClick: () -> Unit
 ) {
-    val days = FakeRepository.daysUntil(occasion.date).toInt()
+    val days = OccasionDates.daysUntil(occasion.date).toInt()
     val badge = when {
         days == 0 -> JoyfulColors.coralContainer to JoyfulColors.coralInk
         days <= 3 -> JoyfulColors.amberContainer to JoyfulColors.amberInk
@@ -911,7 +912,7 @@ private fun ActionTile(
 
 /** Day and month name of the next time [date] comes around, such as "3 Dec" in Persian. */
 private fun formatDay(date: LocalDate, monthNames: Array<String>): String {
-    val next = FakeRepository.nextOccurrence(date)
+    val next = OccasionDates.nextOccurrence(date)
     return "${next.dayOfMonth.fa()} ${monthNames[next.monthValue - 1]}"
 }
 

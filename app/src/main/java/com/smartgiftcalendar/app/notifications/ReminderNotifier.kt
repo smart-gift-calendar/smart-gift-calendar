@@ -11,6 +11,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.FakeRepository
+import com.smartgiftcalendar.app.data.OccasionDates
 
 object ReminderNotifier {
     private const val CHANNEL_ID = "birthday_reminders"
@@ -22,7 +23,8 @@ object ReminderNotifier {
         if (!hasPermission) return
 
         val manager = NotificationManagerCompat.from(context)
-        FakeRepository.remindersForToday().forEachIndexed { index, (entry, days) ->
+        val reminders = OccasionDates.remindersForToday(FakeRepository.birthdays) { it.date }
+        reminders.forEachIndexed { index, (entry, days) ->
             // Localized reminder text for 3 days before or birthday day.
             val message = if (days == 0L) {
                 context.getString(R.string.reminder_today, entry.name)

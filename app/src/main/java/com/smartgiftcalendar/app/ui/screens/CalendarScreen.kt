@@ -32,6 +32,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.FakeRepository
+import com.smartgiftcalendar.app.data.OccasionDates
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import java.time.LocalDate
 
@@ -47,7 +48,7 @@ fun CalendarScreen() {
     var formError by remember { mutableStateOf<String?>(null) }
 
     val upcoming = FakeRepository.upcomingBirthdays()
-    val reminders = FakeRepository.remindersForToday()
+    val reminders = OccasionDates.remindersForToday(FakeRepository.birthdays) { it.date }
     val nameRequired = stringResource(R.string.name_required)
     val dateFormatError = stringResource(R.string.date_format_error)
 
@@ -129,8 +130,8 @@ fun CalendarScreen() {
         }
 
         items(upcoming, key = { it.id }) { entry ->
-            val days = FakeRepository.daysUntil(entry.date)
-            val next = FakeRepository.nextOccurrence(entry.date)
+            val days = OccasionDates.daysUntil(entry.date)
+            val next = OccasionDates.nextOccurrence(entry.date)
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text("${entry.name} — ${stringResource(entry.relation.labelRes)}", style = MaterialTheme.typography.titleMedium)

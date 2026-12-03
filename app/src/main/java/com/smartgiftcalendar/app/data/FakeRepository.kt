@@ -12,7 +12,6 @@ import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.model.UserProfile
 import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 
 object FakeRepository {
     val currentUser = mutableStateOf(
@@ -54,29 +53,7 @@ object FakeRepository {
     }
 
     fun upcomingBirthdays(): List<BirthdayEntry> {
-        return birthdays.sortedBy { daysUntil(it.date) }
-    }
-
-    fun daysUntil(date: LocalDate): Long {
-        val today = LocalDate.now()
-        val next = date.withYear(today.year).let { if (it.isBefore(today)) it.plusYears(1) else it }
-        return ChronoUnit.DAYS.between(today, next)
-    }
-
-    fun nextOccurrence(date: LocalDate): LocalDate {
-        val today = LocalDate.now()
-        val next = date.withYear(today.year)
-        return if (next.isBefore(today)) next.plusYears(1) else next
-    }
-
-    // Returns birthday entries that need a reminder today (0 or 3 days left).
-    fun remindersForToday(): List<Pair<BirthdayEntry, Long>> {
-        return birthdays.mapNotNull { entry ->
-            when (val days = daysUntil(entry.date)) {
-                0L, 3L -> entry to days
-                else -> null
-            }
-        }
+        return birthdays.sortedBy { OccasionDates.daysUntil(it.date) }
     }
 
     fun registerThroughInvite(friendName: String, inviteCode: String, birthday: LocalDate): Boolean {
