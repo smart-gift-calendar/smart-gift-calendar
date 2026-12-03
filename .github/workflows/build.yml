@@ -31,7 +31,17 @@ jobs:
       # verifyPaparazziDebug runs the whole testDebugUnitTest task with snapshot comparison,
       # so the pure unit tests run here too.
       - name: Run unit tests and verify screenshots
+        id: tests
         run: gradle verifyPaparazziDebug --stacktrace
+
+      # Paparazzi writes a diff image per changed snapshot here, so a failure can be inspected.
+      - name: Upload screenshot diffs
+        if: failure() && steps.tests.conclusion == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: paparazzi-failures
+          path: app/build/paparazzi/failures
+          if-no-files-found: ignore
 
       - name: Upload unit test report
         if: always()
