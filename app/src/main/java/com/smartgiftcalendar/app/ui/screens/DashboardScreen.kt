@@ -184,7 +184,8 @@ fun DashboardScreen(
     val manageDestination = AppDestinations.occasionsFor(user.role)
     val onManageOccasions: () -> Unit = { onNavigate(manageDestination.route) }
     val heroDestination = AppDestinations.primaryActionFor(user.role)
-    val heroActionLabel = stringResource(heroDestination.labelRes)
+    // Same table, task-flavoured wording: the user's button says "order a gift", not "shop".
+    val heroActionLabel = stringResource(heroDestination.actionLabelRes)
     val heroAction: () -> Unit = { onNavigate(heroDestination.route) }
     val heroActionIcon = heroDestination.filledIcon
     val emptyActionLabel = stringResource(if (isCompany) R.string.add_event else R.string.add_birthday)

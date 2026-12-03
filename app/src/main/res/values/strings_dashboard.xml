@@ -7,6 +7,7 @@
     <string name="dash_days_away">%1$s روز دیگر</string>
     <string name="dash_hero_subtitle">%1$s · %2$s</string>
     <string name="dash_no_occasions_title">هنوز مناسبتی ثبت نشده است</string>
+    <string name="dash_order_gift">سفارش هدیه</string>
     <string name="dash_no_occasions_hint">از بخش تقویم یک تولد یا رویداد اضافه کنید.</string>
     <string name="dash_no_occasions_hint_company">از پنل شرکت یک رویداد کارمند اضافه کنید.</string>
     <string name="dash_admin_hero_eyebrow">نیازمند بررسی</string>
