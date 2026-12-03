@@ -46,10 +46,18 @@ ksp {
     arg("room.schemaLocation", "$projectDir/schemas")
 }
 
-// Screenshot tests belong to Paparazzi's own tasks, so the plain unit test run stays pure JVM tests.
-tasks.withType<Test>().configureEach {
-    if (name == "testDebugUnitTest") {
-        filter { excludeTestsMatching("com.smartgiftcalendar.app.ScreenshotTests") }
+// Paparazzi records and verifies by running testDebugUnitTest itself, so the screenshot test class is
+// excluded only for plain unit test runs; the record/verify tasks still run it.
+gradle.taskGraph.whenReady {
+    val paparazziRun = allTasks.any {
+        it.name == "recordPaparazziDebug" || it.name == "verifyPaparazziDebug"
+    }
+    if (!paparazziRun) {
+        tasks.withType<Test>().configureEach {
+            if (name == "testDebugUnitTest") {
+                filter { excludeTestsMatching("com.smartgiftcalendar.app.ScreenshotTests") }
+            }
+        }
     }
 }
 
