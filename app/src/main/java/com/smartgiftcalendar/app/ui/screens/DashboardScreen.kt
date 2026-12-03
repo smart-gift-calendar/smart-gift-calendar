@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -33,7 +35,6 @@ import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -58,15 +59,11 @@ import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
-import com.smartgiftcalendar.app.ui.theme.RosePrimary
-import com.smartgiftcalendar.app.ui.theme.SemanticColors
+import com.smartgiftcalendar.app.ui.theme.JoyfulColors
 import com.smartgiftcalendar.app.ui.theme.Spacing
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.Locale
-
-private val HeroGradientEnd = Color(0xFF7A2459)
-private val WarningTint = Color(0xFFB45309)
 
 /** One upcoming occasion, whichever role it comes from (birthday or company event). */
 private data class Occasion(val name: String, val kindRes: Int, val date: LocalDate)
@@ -83,12 +80,23 @@ private data class ChartData(
     val highlight: Int
 )
 
+/** Cycling container/ink pairs: no two cards share a colour, every text stays readable. */
+private val joyfulPairs = listOf(
+    JoyfulColors.coralContainer to JoyfulColors.coralInk,
+    JoyfulColors.mintContainer to JoyfulColors.mintInk,
+    JoyfulColors.skyContainer to JoyfulColors.skyInk,
+    JoyfulColors.amberContainer to JoyfulColors.amberInk,
+    JoyfulColors.grapeContainer to JoyfulColors.grapeInk
+)
+
+private val heroGradient = listOf(JoyfulColors.bubblegum, JoyfulColors.coral, JoyfulColors.amber)
+
 /**
  * Dashboard for the signed-in [user]. It reads the shared in-memory lists in [FakeRepository],
  * so whatever is added on the calendar, shop, admin or company screens shows up here too.
  * Role panels stay hidden for other roles.
  *
- * The cards are actionable rather than a report: the hero carries the next step, occasion rows
+ * Every card is a next step rather than a report: the hero carries the main action, occasion rows
  * open the calendar (or the company panel) and the empty state leads to the add form.
  */
 @Composable
@@ -143,12 +151,6 @@ fun DashboardScreen(
             Kpi(Icons.Filled.LocalOffer, activeDiscounts.fa(), stringResource(R.string.dash_kpi_discounts))
         )
     }
-    val palette = listOf(
-        SemanticColors.roseContainer to MaterialTheme.colorScheme.primary,
-        SemanticColors.successContainer to MaterialTheme.colorScheme.secondary,
-        SemanticColors.warningContainer to WarningTint,
-        MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.tertiary
-    )
 
     // Admin sees orders of the last six months; others see occasions of the next six months.
     val chart: ChartData = if (isAdmin) {
@@ -196,6 +198,11 @@ fun DashboardScreen(
         isCompany -> onOpenCompany
         else -> onOpenShop
     }
+    val heroActionIcon = when {
+        isAdmin -> Icons.Filled.AdminPanelSettings
+        isCompany -> Icons.Filled.Business
+        else -> Icons.Filled.ShoppingBag
+    }
     val emptyActionLabel = stringResource(if (isCompany) R.string.add_event else R.string.add_birthday)
     // The empty hint names the screen the button opens, so it changes with the role.
     val emptyHint = stringResource(
@@ -206,21 +213,46 @@ fun DashboardScreen(
     val upcoming = sorted.drop(1).take(3)
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(JoyfulColors.creamContainer, MaterialTheme.colorScheme.background)
+                )
+            ),
         contentPadding = PaddingValues(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(
-                    text = stringResource(R.string.welcome_user, user.name),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-                Text(
-                    text = stringResource(R.string.role_label, stringResource(user.role.labelRes)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.welcome_user, user.name),
+                        style = MaterialTheme.typography.headlineSmall
+                    )
+                    JoyPill(
+                        text = stringResource(R.string.role_label, stringResource(user.role.labelRes)),
+                        container = JoyfulColors.grapeContainer,
+                        content = JoyfulColors.grapeInk
+                    )
+                }
+                Spacer(modifier = Modifier.width(Spacing.md))
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(JoyfulColors.bubblegum, JoyfulColors.amber))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = user.name.trim().take(1),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = Color.White
+                    )
+                }
             }
         }
 
@@ -233,6 +265,7 @@ fun DashboardScreen(
                     bigValue = pendingCount.fa(),
                     bigLabel = stringResource(R.string.dash_orders_unit),
                     actionLabel = heroActionLabel,
+                    actionIcon = heroActionIcon,
                     onAction = heroAction
                 )
             } else if (nextOccasion != null) {
@@ -248,6 +281,7 @@ fun DashboardScreen(
                     bigValue = if (days == 0) stringResource(R.string.dash_today) else days.fa(),
                     bigLabel = if (days == 0) "" else stringResource(R.string.dash_days_left),
                     actionLabel = heroActionLabel,
+                    actionIcon = heroActionIcon,
                     onAction = heroAction
                 )
             } else {
@@ -267,11 +301,9 @@ fun DashboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
                         rowItems.forEachIndexed { colIndex, kpi ->
-                            val colors = palette[rowIndex * 2 + colIndex]
                             StatCard(
                                 kpi = kpi,
-                                container = colors.first,
-                                tint = colors.second,
+                                accent = joyfulPairs[(rowIndex * 2 + colIndex) % joyfulPairs.size],
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -286,7 +318,8 @@ fun DashboardScreen(
                     SectionTitle(stringResource(R.string.dash_upcoming_title))
                     Card(
                         modifier = Modifier.fillMaxWidth(),
-                        colors = whiteCardColors(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                     ) {
                         Column(modifier = Modifier.padding(vertical = Spacing.sm)) {
@@ -300,6 +333,7 @@ fun DashboardScreen(
                                 UpcomingRow(
                                     occasion = occasion,
                                     monthNames = monthNames,
+                                    accent = joyfulPairs[index % joyfulPairs.size],
                                     onClick = onManageOccasions
                                 )
                             }
@@ -325,13 +359,17 @@ fun DashboardScreen(
         item {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
                 SectionTitle(stringResource(R.string.dash_quick_access))
-                actions.chunked(2).forEach { rowItems ->
+                actions.chunked(2).forEachIndexed { rowIndex, rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
                     ) {
-                        rowItems.forEach { action ->
-                            ActionTile(action = action, modifier = Modifier.weight(1f))
+                        rowItems.forEachIndexed { colIndex, action ->
+                            ActionTile(
+                                action = action,
+                                accent = joyfulPairs[(rowIndex * 2 + colIndex) % joyfulPairs.size],
+                                modifier = Modifier.weight(1f)
+                            )
                         }
                         if (rowItems.size == 1) {
                             Spacer(modifier = Modifier.weight(1f))
@@ -343,22 +381,45 @@ fun DashboardScreen(
 
         item {
             TextButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.logout))
+                Text(stringResource(R.string.logout), color = JoyfulColors.coralInk)
             }
         }
     }
 }
 
+/** Small rounded label used for the role, day counters and order status. */
 @Composable
-private fun whiteCardColors(): CardColors =
-    CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+private fun JoyPill(text: String, container: Color, content: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(container)
+            .padding(horizontal = 10.dp, vertical = 4.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = content
+        )
+    }
+}
 
 @Composable
 private fun SectionTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.titleMedium)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            modifier = Modifier
+                .width(4.dp)
+                .height(18.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Brush.verticalGradient(listOf(JoyfulColors.bubblegum, JoyfulColors.amber)))
+        )
+        Spacer(modifier = Modifier.width(Spacing.sm))
+        Text(text = text, style = MaterialTheme.typography.titleMedium)
+    }
 }
 
-/** Large gradient card with the headline of the day, one big number and the next step. */
+/** Cheerful gradient hero with the headline of the day, one big number and the next step. */
 @Composable
 private fun HeroCard(
     eyebrow: String,
@@ -367,25 +428,54 @@ private fun HeroCard(
     bigValue: String,
     bigLabel: String,
     actionLabel: String,
+    actionIcon: ImageVector,
     onAction: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(listOf(RosePrimary, HeroGradientEnd)))
-            .padding(20.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(heroGradient))
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // Two translucent bubbles keep the gradient from looking flat.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .offset(x = (-36).dp, y = (-36).dp)
+                .size(130.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset(x = 28.dp, y = 36.dp)
+                .size(110.dp)
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+        )
+        Row(
+            modifier = Modifier.padding(22.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs)
             ) {
-                Text(
-                    text = eyebrow,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.85f)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.AutoAwesome,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = eyebrow,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = Color.White
+                    )
+                }
                 Text(
                     text = headline,
                     style = MaterialTheme.typography.titleLarge,
@@ -394,24 +484,31 @@ private fun HeroCard(
                 Text(
                     text = subline,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f)
+                    color = Color.White.copy(alpha = 0.92f)
                 )
                 Spacer(modifier = Modifier.height(Spacing.sm))
                 Button(
                     onClick = onAction,
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = Color.White,
-                        contentColor = RosePrimary
+                        contentColor = JoyfulColors.coralInk
                     )
                 ) {
+                    Icon(
+                        imageVector = actionIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(actionLabel)
                 }
             }
             Spacer(modifier = Modifier.width(Spacing.md))
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.18f))
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color.White.copy(alpha = 0.22f))
                     .padding(horizontal = Spacing.md, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -424,7 +521,7 @@ private fun HeroCard(
                     Text(
                         text = bigLabel,
                         style = MaterialTheme.typography.labelMedium,
-                        color = Color.White.copy(alpha = 0.9f)
+                        color = Color.White
                     )
                 }
             }
@@ -437,23 +534,39 @@ private fun HeroCard(
 private fun EmptyHeroCard(hint: String, actionLabel: String, onAction: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = SemanticColors.roseContainer)
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = JoyfulColors.grapeContainer)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = stringResource(R.string.dash_no_occasions_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.AutoAwesome,
+                    contentDescription = null,
+                    tint = JoyfulColors.grape
+                )
+                Spacer(modifier = Modifier.width(Spacing.sm))
+                Text(
+                    text = stringResource(R.string.dash_no_occasions_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
             Text(
                 text = hint,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Button(onClick = onAction) {
+            Button(
+                onClick = onAction,
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = JoyfulColors.grape,
+                    contentColor = Color.White
+                )
+            ) {
                 Text(actionLabel)
             }
         }
@@ -461,21 +574,30 @@ private fun EmptyHeroCard(hint: String, actionLabel: String, onAction: () -> Uni
 }
 
 @Composable
-private fun StatCard(
-    kpi: Kpi,
-    container: Color,
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
+private fun StatCard(kpi: Kpi, accent: Pair<Color, Color>, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = container)
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = accent.first)
     ) {
         Column(
-            modifier = Modifier.padding(Spacing.md),
-            verticalArrangement = Arrangement.spacedBy(Spacing.xs)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(Spacing.sm)
         ) {
-            Icon(imageVector = kpi.icon, contentDescription = null, tint = tint)
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.75f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = kpi.icon,
+                    contentDescription = null,
+                    tint = accent.second,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Text(
                 text = kpi.value,
                 style = MaterialTheme.typography.headlineMedium,
@@ -491,8 +613,18 @@ private fun StatCard(
 }
 
 @Composable
-private fun UpcomingRow(occasion: Occasion, monthNames: Array<String>, onClick: () -> Unit) {
+private fun UpcomingRow(
+    occasion: Occasion,
+    monthNames: Array<String>,
+    accent: Pair<Color, Color>,
+    onClick: () -> Unit
+) {
     val days = FakeRepository.daysUntil(occasion.date).toInt()
+    val badge = when {
+        days == 0 -> JoyfulColors.coralContainer to JoyfulColors.coralInk
+        days <= 3 -> JoyfulColors.amberContainer to JoyfulColors.amberInk
+        else -> accent.first to accent.second
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -504,13 +636,13 @@ private fun UpcomingRow(occasion: Occasion, monthNames: Array<String>, onClick: 
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(SemanticColors.roseContainer),
+                .background(accent.first),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Event,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = accent.second
             )
         }
         Spacer(modifier = Modifier.width(12.dp))
@@ -526,14 +658,14 @@ private fun UpcomingRow(occasion: Occasion, monthNames: Array<String>, onClick: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Text(
+        JoyPill(
             text = if (days == 0) {
                 stringResource(R.string.dash_today)
             } else {
                 stringResource(R.string.dash_days_away, days.fa())
             },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary
+            container = badge.first,
+            content = badge.second
         )
     }
 }
@@ -544,7 +676,8 @@ private fun OrderTrackingCard(order: Order?) {
         SectionTitle(stringResource(R.string.dash_order_tracking_title))
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = whiteCardColors(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(
@@ -558,22 +691,32 @@ private fun OrderTrackingCard(order: Order?) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 } else {
-                    Text(
-                        text = stringResource(
-                            R.string.gift_for_recipient,
-                            order.gift.name,
-                            order.recipientName
-                        ),
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = stringResource(
-                            R.string.final_price,
-                            "\$%.2f".format(Locale.US, order.total)
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(
+                                    R.string.gift_for_recipient,
+                                    order.gift.name,
+                                    order.recipientName
+                                ),
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.final_price,
+                                    "\$%.2f".format(Locale.US, order.total)
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        val statusAccent = statusAccent(order.status)
+                        JoyPill(
+                            text = stringResource(order.status.labelRes),
+                            container = statusAccent.first,
+                            content = statusAccent.second
+                        )
+                    }
                     OrderStepper(current = order.status)
                 }
             }
@@ -581,12 +724,20 @@ private fun OrderTrackingCard(order: Order?) {
     }
 }
 
+/** Container/ink pair per order status: amber waiting, sky in progress, mint delivered. */
+private fun statusAccent(status: OrderStatus): Pair<Color, Color> = when (status) {
+    OrderStatus.PENDING -> JoyfulColors.amberContainer to JoyfulColors.amberInk
+    OrderStatus.PROCESSING -> JoyfulColors.skyContainer to JoyfulColors.skyInk
+    OrderStatus.DELIVERED -> JoyfulColors.mintContainer to JoyfulColors.mintInk
+}
+
 /** Three-step progress line: pending, processing, delivered. */
 @Composable
 private fun OrderStepper(current: OrderStatus) {
     val steps = OrderStatus.entries
     val currentIndex = current.ordinal
-    val activeColor = MaterialTheme.colorScheme.primary
+    val accent = statusAccent(current).second
+    val activeColor = JoyfulColors.bubblegum
     val inactiveColor = MaterialTheme.colorScheme.outline
 
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -620,13 +771,13 @@ private fun OrderStepper(current: OrderStatus) {
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (reached) activeColor else inactiveColor),
+                            .background(if (reached) statusAccent(step).second else inactiveColor),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = stepIcon(step),
                             contentDescription = null,
-                            tint = if (reached) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = Color.White,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -643,7 +794,7 @@ private fun OrderStepper(current: OrderStatus) {
                     style = MaterialTheme.typography.labelMedium,
                     textAlign = TextAlign.Center,
                     color = if (reached) {
-                        MaterialTheme.colorScheme.onSurface
+                        accent
                     } else {
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
@@ -668,11 +819,11 @@ private fun MonthlyChartCard(
     highlight: Int
 ) {
     val maxCount = (counts.maxOrNull() ?: 0).coerceAtLeast(1)
-    val primary = MaterialTheme.colorScheme.primary
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = whiteCardColors(),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Column(
@@ -683,12 +834,18 @@ private fun MonthlyChartCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(140.dp),
+                    .height(150.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
                 counts.forEachIndexed { index, count ->
-                    val barHeight = if (count == 0) 4.dp else (10f + 70f * count / maxCount).dp
-                    val barColor = if (index == highlight) primary else primary.copy(alpha = 0.35f)
+                    val barHeight = if (count == 0) 6.dp else (14f + 72f * count / maxCount).dp
+                    val barBrush = if (index == highlight) {
+                        Brush.verticalGradient(listOf(JoyfulColors.bubblegum, JoyfulColors.amber))
+                    } else {
+                        Brush.verticalGradient(
+                            listOf(JoyfulColors.grape.copy(alpha = 0.75f), JoyfulColors.sky.copy(alpha = 0.45f))
+                        )
+                    }
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -704,10 +861,10 @@ private fun MonthlyChartCard(
                         }
                         Box(
                             modifier = Modifier
-                                .width(18.dp)
+                                .width(20.dp)
                                 .height(barHeight)
-                                .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                                .background(barColor)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(barBrush)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -725,22 +882,32 @@ private fun MonthlyChartCard(
 }
 
 @Composable
-private fun ActionTile(action: QuickAction, modifier: Modifier = Modifier) {
+private fun ActionTile(action: QuickAction, accent: Pair<Color, Color>, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.clickable(onClick = action.onClick),
-        colors = whiteCardColors(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
     ) {
         Row(
-            modifier = Modifier.padding(Spacing.md),
+            modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = action.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
-            )
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+                    .background(accent.first),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = action.icon,
+                    contentDescription = null,
+                    tint = accent.second,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
             Text(text = action.label, style = MaterialTheme.typography.titleSmall)
         }
     }

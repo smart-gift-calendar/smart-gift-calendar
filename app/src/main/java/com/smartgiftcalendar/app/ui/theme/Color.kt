@@ -30,6 +30,32 @@ val OnSageContainer = Color(0xFF123B32)
 val ErrorRed = Color(0xFFB42318)
 
 /**
+ * Cheerful accent palette for the dashboard: vivid tints for decoration and pale containers
+ * behind them, plus a darker ink per hue so Persian text keeps its contrast on those cards.
+ */
+object JoyfulColors {
+    val bubblegum = Color(0xFFF04E8C)
+    val coral = Color(0xFFFF6B6B)
+    val amber = Color(0xFFFFB020)
+    val mint = Color(0xFF12B886)
+    val sky = Color(0xFF2AA5DC)
+    val grape = Color(0xFF8B5CF6)
+
+    val coralContainer = Color(0xFFFFEDEC)
+    val amberContainer = Color(0xFFFFF5D9)
+    val mintContainer = Color(0xFFE2F9F1)
+    val skyContainer = Color(0xFFE4F5FD)
+    val grapeContainer = Color(0xFFF2EBFE)
+    val creamContainer = Color(0xFFFFF7EC)
+
+    val coralInk = Color(0xFFB02A37)
+    val amberInk = Color(0xFF8A5A00)
+    val mintInk = Color(0xFF0B6B4F)
+    val skyInk = Color(0xFF15607F)
+    val grapeInk = Color(0xFF5B2FB8)
+}
+
+/**
  * Semantic colors Material3's ColorScheme has no slot for:
  * success, warning and rose highlight containers.
  */
