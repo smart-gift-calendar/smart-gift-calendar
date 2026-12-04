@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -61,10 +62,10 @@ fun LoginScreen(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(16.dp))
         Box(
             modifier = Modifier
-                .size(76.dp)
+                .size(68.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(Brush.linearGradient(JoyfulColors.heroGradient)),
             contentAlignment = Alignment.Center
@@ -73,10 +74,10 @@ fun LoginScreen(
                 imageVector = Icons.Filled.CardGiftcard,
                 contentDescription = null,
                 tint = Color.White,
-                modifier = Modifier.size(38.dp)
+                modifier = Modifier.size(34.dp)
             )
         }
-        Spacer(modifier = Modifier.height(Spacing.md))
+        Spacer(modifier = Modifier.height(Spacing.sm))
         Text(
             text = stringResource(R.string.login_title),
             style = MaterialTheme.typography.headlineMedium,
@@ -123,11 +124,7 @@ fun LoginScreen(
             TextButton(onClick = onNavigateToSignUp, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.no_account))
             }
-        }
-
-        Spacer(modifier = Modifier.height(Spacing.md))
-
-        AppCard(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             Text(
                 text = stringResource(R.string.login_demo_title),
                 style = MaterialTheme.typography.titleSmall

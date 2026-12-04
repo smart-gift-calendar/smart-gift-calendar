@@ -22,8 +22,9 @@ import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.LocalShipping
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -97,7 +98,7 @@ internal fun KpiGrid(uiState: DashboardUiState) {
                 kpiAccents[1].second
             ),
             KpiSpec(
-                Icons.Filled.ShoppingBag,
+                Icons.Filled.ReceiptLong,
                 uiState.ordersCount.toPersianDigits(),
                 R.string.dash_kpi_orders,
                 kpiAccents[2].first,
@@ -127,7 +128,7 @@ internal fun KpiGrid(uiState: DashboardUiState) {
                 kpiAccents[1].second
             ),
             KpiSpec(
-                Icons.Filled.ShoppingBag,
+                Icons.Filled.ReceiptLong,
                 uiState.ordersCount.toPersianDigits(),
                 R.string.dash_kpi_orders,
                 kpiAccents[2].first,
@@ -143,7 +144,7 @@ internal fun KpiGrid(uiState: DashboardUiState) {
         )
         UserRole.ADMIN -> listOf(
             KpiSpec(
-                Icons.Filled.ShoppingBag,
+                Icons.Filled.ReceiptLong,
                 uiState.ordersCount.toPersianDigits(),
                 R.string.dash_kpi_orders,
                 kpiAccents[0].first,
@@ -490,7 +491,7 @@ private fun OrderStepper(current: OrderStatus) {
 private fun stepIcon(status: OrderStatus): ImageVector = when (status) {
     OrderStatus.PENDING -> Icons.Filled.Schedule
     OrderStatus.PROCESSING -> Icons.Filled.CardGiftcard
-    OrderStatus.SHIPPED -> Icons.Filled.ShoppingBag
+    OrderStatus.SHIPPED -> Icons.Filled.LocalShipping
     OrderStatus.DELIVERED -> Icons.Filled.CheckCircle
 }
 

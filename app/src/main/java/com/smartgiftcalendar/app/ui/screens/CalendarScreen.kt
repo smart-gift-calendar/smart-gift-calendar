@@ -101,10 +101,14 @@ fun CalendarScreen(
                         )
                     }
                     uiState.reminders.forEach { reminder ->
-                        val text = if (reminder.daysUntil == 0L) {
-                            stringResource(R.string.reminder_today, reminder.name)
-                        } else {
-                            stringResource(R.string.reminder_three_days, reminder.name)
+                        val text = when (reminder.daysUntil) {
+                            0L -> stringResource(R.string.reminder_today, reminder.name)
+                            3L -> stringResource(R.string.reminder_three_days, reminder.name)
+                            else -> stringResource(
+                                R.string.reminder_in_days,
+                                reminder.daysUntil.toPersianDigits(),
+                                reminder.name
+                            )
                         }
                         Text(
                             text = "• $text",

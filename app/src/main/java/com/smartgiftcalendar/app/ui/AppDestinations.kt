@@ -6,13 +6,12 @@ import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Redeem
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.UserRole
@@ -58,8 +57,8 @@ internal object AppDestinations {
     val shop = AppDestination(
         route = "shop",
         labelRes = R.string.shop,
-        filledIcon = Icons.Filled.ShoppingBag,
-        outlinedIcon = Icons.Outlined.ShoppingBag,
+        filledIcon = Icons.Filled.Redeem,
+        outlinedIcon = Icons.Filled.Redeem,
         // The user's hero sends them shopping for a gift, which is a task, not a tab name.
         actionLabelRes = R.string.dash_order_gift
     )

@@ -19,7 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalOffer
-import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -118,7 +118,7 @@ private fun AdminKpis(uiState: AdminUiState) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         AdminStat(
-            icon = Icons.Filled.ShoppingBag,
+            icon = Icons.Filled.ReceiptLong,
             value = uiState.orders.size.toPersianDigits(),
             label = stringResource(R.string.orders),
             modifier = Modifier.weight(1f)
@@ -210,7 +210,7 @@ private fun OrdersTab(orders: List<Order>, onUpdateStatus: (String, OrderStatus)
         if (orders.isEmpty()) {
             item {
                 EmptyState(
-                    icon = Icons.Filled.ShoppingBag,
+                    icon = Icons.Filled.ReceiptLong,
                     title = stringResource(R.string.dash_no_orders),
                     body = stringResource(R.string.admin_panel_subtitle)
                 )

@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -117,7 +117,7 @@ fun CompanyScreen(
                     modifier = Modifier.weight(1f)
                 )
                 CompanyStat(
-                    icon = Icons.Filled.ShoppingBag,
+                    icon = Icons.Filled.ReceiptLong,
                     value = uiState.orders.size.toPersianDigits(),
                     label = stringResource(R.string.orders),
                     modifier = Modifier.weight(1f)

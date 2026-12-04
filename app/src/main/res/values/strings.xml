@@ -179,6 +179,7 @@
     <string name="notification_title">تقویم هوشمند هدیه</string>
     <string name="reminder_today">امروز تولد %1$s است!</string>
     <string name="reminder_three_days">یادآوری: ۳ روز تا تولد %1$s باقی مانده است.</string>
+    <string name="reminder_in_days">یادآوری: %1$s روز تا تولد %2$s باقی مانده است.</string>
 
     <!-- Panels: the app has one home per role -->
     <string name="panel_user_title">پنل کاربری</string>
