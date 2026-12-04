@@ -39,6 +39,14 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            // Robolectric runs the Room migration test with real Android SQLite on the JVM.
+            isIncludeAndroidResources = true
+            // Room plus Robolectric need more than the default test heap.
+            all { it.maxHeapSize = "2g" }
+        }
+    }
 }
 
 ksp {
@@ -66,4 +74,6 @@ dependencies {
 
     debugImplementation(libs.androidx.ui.tooling)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

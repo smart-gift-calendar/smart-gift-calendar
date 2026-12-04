@@ -105,7 +105,7 @@ abstract class AppDatabase : RoomDatabase() {
          * hold company events, invite registrations and the profile, and [LegacySnapshotImport]
          * copies the old version 2 snapshot into those tables before the blob is dropped.
          */
-        private val MIGRATION_2_3 = object : Migration(2, 3) {
+        internal val MIGRATION_2_3 = object : Migration(2, 3) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
                     "ALTER TABLE `orders` ADD COLUMN `customer_name` TEXT NOT NULL DEFAULT ''"
