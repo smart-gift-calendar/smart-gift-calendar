@@ -46,11 +46,18 @@ class AdminViewModel(private val repository: AppRepository) : ViewModel() {
         repository.updateOrderStatus(orderId, status)
     }
 
-    fun saveGift(id: String?, name: String, description: String, price: Long) {
+    fun saveGift(
+        id: String?,
+        name: String,
+        description: String,
+        price: Long,
+        category: String,
+        sellerName: String
+    ) {
         if (id == null) {
-            repository.addGift(name, description, price)
+            repository.addGift(name, description, price, category, sellerName)
         } else {
-            repository.updateGift(id, name, description, price)
+            repository.updateGift(id, name, description, price, category, sellerName)
         }
     }
 

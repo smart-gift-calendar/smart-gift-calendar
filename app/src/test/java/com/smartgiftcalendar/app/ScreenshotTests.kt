@@ -200,7 +200,7 @@ class ScreenshotTests {
             AdminScreen(
                 uiState = ScreenshotFixtures.admin,
                 onUpdateStatus = { _, _ -> },
-                onSaveGift = { _, _, _, _ -> },
+                onSaveGift = { _, _, _, _, _, _ -> },
                 onDeleteGift = {},
                 onCreateDiscount = { _, _, _ -> true }
             )

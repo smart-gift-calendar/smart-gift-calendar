@@ -161,6 +161,32 @@
     <string name="discount_code_item">%1$s — %2$s٪</string>
     <string name="expiry_date_label">تاریخ انقضا: %1$s</string>
 
+    <!-- Seller catalogue: a service inside the three panels, not a fourth panel -->
+    <string name="seller_area">ثبت هدیه توسط فروشنده</string>
+    <string name="seller_title">هدیه‌های من</string>
+    <string name="seller_subtitle">گل، شکلات یا هر هدیه دیگری را با قیمت ثبت کنید تا در فروشگاه نمایش داده شود.</string>
+    <string name="seller_info">این بخش یک سرویس داخل حساب شماست؛ تعداد پنل‌های برنامه همان سه پنل کاربر، مدیر و سازمان است.</string>
+    <string name="seller_summary">%1$s هدیه ثبت‌شده · ارزش فهرست %2$s</string>
+    <string name="seller_add_gift">ثبت هدیه جدید</string>
+    <string name="seller_edit_gift">ویرایش هدیه من</string>
+    <string name="seller_seller_name">نام فروشنده</string>
+    <string name="seller_category">دستهٔ هدیه</string>
+    <string name="seller_my_gifts">فهرست هدیه‌های من</string>
+    <string name="seller_empty">هنوز هدیه‌ای ثبت نکرده‌اید. اولین گل یا هدیه خود را اضافه کنید.</string>
+    <string name="seller_invalid_error">نام، توضیحات، نام فروشنده و قیمت معتبر وارد کنید.</string>
+    <string name="seller_saved">هدیه شما در فروشگاه ثبت شد.</string>
+    <string name="seller_updated">هدیه شما به‌روزرسانی شد.</string>
+    <string name="seller_listed_by">فروشنده: %1$s</string>
+
+    <!-- Gift categories shown in the seller form -->
+    <string name="category_flowers">گل و گیاه</string>
+    <string name="category_sweets">شکلات و شیرینی</string>
+    <string name="category_electronics">لوازم الکترونیکی</string>
+    <string name="category_books">کتاب</string>
+    <string name="category_beauty">عطر و زیبایی</string>
+    <string name="category_voucher">کارت هدیه</string>
+    <string name="category_other">سایر هدیه‌ها</string>
+
     <!-- Company -->
     <string name="company_panel_title">پنل سازمان</string>
     <string name="company_panel_subtitle">مدیریت تولدها/سالگردهای کارکنان و سفارش هدیه.</string>

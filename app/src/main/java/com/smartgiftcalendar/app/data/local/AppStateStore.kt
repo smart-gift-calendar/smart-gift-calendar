@@ -5,6 +5,7 @@ import com.smartgiftcalendar.app.data.model.BirthdayEntry
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.CompanyEvent
 import com.smartgiftcalendar.app.data.model.CompanyEventType
+import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.InviteRegistration
@@ -105,6 +106,7 @@ internal object AppStateJson {
         .put("description", description)
         .put("price", price)
         .put("category", category)
+        .put("sellerName", sellerName)
 
     private fun Order.toJson() = JSONObject()
         .put("id", id)
@@ -153,7 +155,9 @@ internal object AppStateJson {
         name = getString("name"),
         description = optString("description"),
         price = optLong("price"),
-        category = optString("category")
+        category = optString("category"),
+        // Old snapshots have no seller field; they belong to the built-in catalogue.
+        sellerName = optString("sellerName", DEFAULT_SELLER_NAME)
     )
 
     private fun JSONObject.toOrder() = Order(

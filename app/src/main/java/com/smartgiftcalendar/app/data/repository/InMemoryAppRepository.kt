@@ -4,6 +4,7 @@ import com.smartgiftcalendar.app.data.model.BirthdayEntry
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.CompanyEvent
 import com.smartgiftcalendar.app.data.model.CompanyEventType
+import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.InviteRegistration
@@ -142,28 +143,66 @@ class InMemoryAppRepository(
         }
 
         val trimmedName = name.trim()
-        val entry = BirthdayEntry(
-            name = trimmedName,
-            relation = BirthdayRelation.FRIEND,
-            date = birthday
-        )
+
+        // A second tap on the invite form must not create a duplicate friend or birthday. The
+        // discount is still granted, so an already-registered friend can keep using their code.
+        val alreadyRegistered = current.inviteRegistrations.any { registration ->
+            registration.name.equals(trimmedName, ignoreCase = true) &&
+                registration.code.equals(normalized, ignoreCase = true)
+        }
+        val alreadyInCalendar = current.birthdays.any { birthdayEntry ->
+            birthdayEntry.name.equals(trimmedName, ignoreCase = true) &&
+                birthdayEntry.date == birthday &&
+                birthdayEntry.relation == BirthdayRelation.FRIEND
+        }
+
         commit { state ->
             state.copy(
-                birthdays = state.birthdays + entry,
-                inviteRegistrations = state.inviteRegistrations +
-                    InviteRegistration(trimmedName, normalized),
+                birthdays = if (alreadyRegistered || alreadyInCalendar) {
+                    state.birthdays
+                } else {
+                    state.birthdays + BirthdayEntry(
+                        name = trimmedName,
+                        relation = BirthdayRelation.FRIEND,
+                        date = birthday
+                    )
+                },
+                inviteRegistrations = if (alreadyRegistered) {
+                    state.inviteRegistrations
+                } else {
+                    state.inviteRegistrations + InviteRegistration(trimmedName, normalized)
+                },
                 profile = state.profile.copy(hasInviteDiscount = true)
             )
         }
         return true
     }
 
-    override fun addGift(name: String, description: String, price: Long) {
-        val gift = Gift(name = name.trim(), description = description.trim(), price = price)
+    override fun addGift(
+        name: String,
+        description: String,
+        price: Long,
+        category: String,
+        sellerName: String
+    ) {
+        val gift = Gift(
+            name = name.trim(),
+            description = description.trim(),
+            price = price,
+            category = category.trim(),
+            sellerName = sellerName.trim().ifBlank { DEFAULT_SELLER_NAME }
+        )
         commit { it.copy(gifts = it.gifts + gift) }
     }
 
-    override fun updateGift(id: String, name: String, description: String, price: Long) {
+    override fun updateGift(
+        id: String,
+        name: String,
+        description: String,
+        price: Long,
+        category: String,
+        sellerName: String
+    ) {
         commit { state ->
             state.copy(
                 gifts = state.gifts.map { gift ->
@@ -171,7 +210,9 @@ class InMemoryAppRepository(
                         gift.copy(
                             name = name.trim(),
                             description = description.trim(),
-                            price = price
+                            price = price,
+                            category = category.trim(),
+                            sellerName = sellerName.trim().ifBlank { DEFAULT_SELLER_NAME }
                         )
                     } else {
                         gift

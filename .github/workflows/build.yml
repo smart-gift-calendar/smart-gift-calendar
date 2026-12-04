@@ -28,11 +28,12 @@ jobs:
       - name: Build debug APK
         run: gradle assembleDebug --stacktrace
 
-      # verifyPaparazziDebug runs the whole testDebugUnitTest task with snapshot comparison,
-      # so the pure unit tests run here too.
+      # testDebugUnitTest runs the repository, flow and Room-migration tests; the Paparazzi task
+      # then compares screenshots. Listing both keeps the flow tests running even if a future
+      # Paparazzi version stops chaining them into its verify task.
       - name: Run unit tests and verify screenshots
         id: tests
-        run: gradle verifyPaparazziDebug --stacktrace
+        run: gradle testDebugUnitTest verifyPaparazziDebug --stacktrace
 
       # Paparazzi writes a diff image per changed snapshot here, so a failure can be inspected.
       - name: Upload screenshot diffs

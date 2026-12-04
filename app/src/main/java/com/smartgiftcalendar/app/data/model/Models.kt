@@ -18,6 +18,39 @@ enum class CompanyEventType(val labelRes: Int) {
     OTHER(R.string.event_other)
 }
 
+/** Default author of catalogue rows seeded by the app rather than by a real seller. */
+const val DEFAULT_SELLER_NAME = "فروشگاه هوشمند"
+
+/**
+ * SQL-quoted [DEFAULT_SELLER_NAME], shared by the Room entity annotation and the 3 → 4 migration.
+ *
+ * Room compares the migrated column default with the entity annotation, so both sides must use the
+ * exact same literal (quotes included) or schema validation fails after an upgrade.
+ */
+const val DEFAULT_SELLER_NAME_SQL = "'$DEFAULT_SELLER_NAME'"
+
+/**
+ * Persian-facing gift categories. The stored key stays a plain ASCII string so old Room rows and
+ * the legacy JSON snapshot keep working; [fromKey] maps an unknown key to [OTHER].
+ */
+enum class GiftCategory(val key: String, val labelRes: Int) {
+    FLOWERS("flowers", R.string.category_flowers),
+    SWEETS("sweets", R.string.category_sweets),
+    ELECTRONICS("electronics", R.string.category_electronics),
+    BOOKS("books", R.string.category_books),
+    BEAUTY("beauty", R.string.category_beauty),
+    VOUCHER("voucher", R.string.category_voucher),
+    OTHER("other", R.string.category_other);
+
+    companion object {
+        fun fromKey(key: String): GiftCategory =
+            entries.firstOrNull { it.key.equals(key.trim(), ignoreCase = true) } ?: OTHER
+    }
+}
+
+/** Persian label resource for a stored gift category key. */
+fun String.giftCategoryLabelRes(): Int = GiftCategory.fromKey(this).labelRes
+
 data class BirthdayEntry(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -31,7 +64,9 @@ data class Gift(
     val name: String,
     val description: String,
     val price: Long,
-    val category: String = ""
+    val category: String = "",
+    /** Who listed the gift; used by the seller area to show only that person's items. */
+    val sellerName: String = DEFAULT_SELLER_NAME
 )
 
 /** Order lifecycle from placement to delivery. */

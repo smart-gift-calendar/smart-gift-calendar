@@ -54,6 +54,7 @@ internal fun Gift.toEntity(active: Boolean = true) = GiftEntity(
     description = description,
     price = price,
     category = category,
+    sellerName = sellerName,
     active = active
 )
 
@@ -62,7 +63,8 @@ internal fun GiftEntity.toModel() = Gift(
     name = name,
     description = description,
     price = price,
-    category = category
+    category = category,
+    sellerName = sellerName
 )
 
 internal fun Order.toEntity(ownerId: Long, giftRowId: Long) = OrderEntity(

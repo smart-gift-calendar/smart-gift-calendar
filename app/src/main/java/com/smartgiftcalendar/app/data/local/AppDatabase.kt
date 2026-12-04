@@ -30,6 +30,7 @@ import com.smartgiftcalendar.app.data.local.entity.PanelProfileEntity
 import com.smartgiftcalendar.app.data.local.entity.Person
 import com.smartgiftcalendar.app.data.local.entity.Reminder
 import com.smartgiftcalendar.app.data.local.entity.User
+import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME_SQL
 
 /** The app's Room database. Created once per process through [getInstance]. */
 @Database(
@@ -47,7 +48,7 @@ import com.smartgiftcalendar.app.data.local.entity.User
         InviteRegistrationEntity::class,
         PanelProfileEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -81,7 +82,7 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addCallback(SeedCallback())
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -141,6 +142,21 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 runCatching { LegacySnapshotImport.import(database) }
                 database.execSQL("DROP TABLE IF EXISTS `app_snapshots`")
+            }
+        }
+
+        /**
+         * Version 4 adds the seller name to existing catalogue rows.
+         *
+         * The default keeps old gifts attributed to the built-in shop, so an upgrade never loses a
+         * price or changes who listed a gift. Fresh databases get the same column from [Gift].
+         */
+        internal val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE `gifts` ADD COLUMN `seller_name` TEXT NOT NULL " +
+                        "DEFAULT $DEFAULT_SELLER_NAME_SQL"
+                )
             }
         }
 

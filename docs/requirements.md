@@ -28,6 +28,7 @@
 | دوست مهمان | از طریق لینک دعوت، تاریخ تولد خود را ثبت می‌کند |
 | ادمین فروشگاه | سفارش‌ها، هدیه‌ها و کدهای تخفیف را مدیریت می‌کند |
 | مدیر سازمان | تاریخ‌های کارکنان را ثبت و برای آن‌ها هدیه سفارش می‌دهد |
+| فروشنده (سرویس داخل حساب) | با هر یک از سه نقش، از منوی حساب هدیهٔ خود (مثل گل) را با قیمت ثبت و مدیریت می‌کند؛ پنل مستقل نیست |
 | سیستم (زمان‌بند) | یادآوری‌ها را خودکار ارسال می‌کند |
 
 ---
@@ -68,6 +69,14 @@
 - **FR-18:** مدیر سازمان کارکنان را با تاریخ تولد و تاریخ ازدواج (و مناسبت‌های دیگر) وارد می‌کند، به صورت تکی یا گروهی.
 - **FR-19:** مدیر سازمان برای هر کارمند هدیه سفارش می‌دهد و یادآوری مناسبت‌ها را دریافت می‌کند.
 
+### ۲.۶ سرویس فروشنده (بدون پنل چهارم)
+
+- **FR-20:** هر حساب واردشده از منوی حساب می‌تواند صفحهٔ «ثبت هدیه توسط فروشنده» را باز کند؛ این صفحه در نوار پایین هیچ نقشی نیست و تعداد پنل‌ها همان سه پنل می‌ماند.
+- **FR-21:** فروشنده می‌تواند هدیهٔ جدیدی مثل دسته گل با نام، توضیحات، دستهٔ فارسی و قیمت تومانی ثبت کند.
+- **FR-22:** فروشنده فقط هدیه‌هایی را که با نام حساب او ثبت شده‌اند در «هدیه‌های من» می‌بیند و می‌تواند آن‌ها را ویرایش یا حذف کند.
+- **FR-23:** هدیهٔ ثبت‌شده بلافاصله در فروشگاه کاربر و کاتالوگ پنل مدیریت دیده می‌شود و قابل سفارش است.
+- **FR-24:** نام فروشنده همراه هدیه در پایگاه‌داده ذخیره می‌شود؛ داده‌های قدیمی هنگام مهاجرت نام «فروشگاه هوشمند» می‌گیرند.
+
 ---
 
 ## ۳. نیازمندی‌های غیرعملکردی (Non-functional)
@@ -94,6 +103,7 @@
 | دوست مهمان | ورود با لینک دعوت، ثبت تاریخ تولد، دریافت کد تخفیف ۱۰٪ |
 | ادمین فروشگاه | مدیریت سفارش‌ها، مدیریت هدیه‌ها، ساخت کد تخفیف |
 | مدیر سازمان | ثبت کارکنان و مناسبت‌ها، ثبت گروهی کارکنان، سفارش هدیه برای کارکنان |
+| فروشنده (سرویس) | ثبت هدیه با قیمت، مشاهده هدیه‌های من، ویرایش و حذف هدیهٔ خود |
 | سیستم (زمان‌بند) | ارسال یادآوری ۳ روز قبل، ارسال یادآوری روز مناسبت |
 
 ```mermaid
@@ -102,6 +112,7 @@ flowchart LR
     G([دوست مهمان])
     A([ادمین فروشگاه])
     O([مدیر سازمان])
+    SL([فروشنده - سرویس])
     S([سیستم زمان‌بند])
 
     U --> UC1(ثبت‌نام و ورود)
@@ -124,6 +135,11 @@ flowchart LR
     O --> UC15(ثبت کارکنان و مناسبت‌ها)
     O --> UC16(ثبت گروهی کارکنان)
     O --> UC17(سفارش هدیه برای کارکنان)
+
+    SL --> UC20(ثبت هدیه با قیمت)
+    SL --> UC21(مشاهده هدیه‌های من)
+    SL --> UC22(ویرایش هدیه من)
+    SL --> UC23(حذف هدیه من)
 
     S --> UC18(یادآوری ۳ روز قبل)
     S --> UC19(یادآوری روز مناسبت)
@@ -164,6 +180,19 @@ flowchart LR
   2. برای صاحب تقویم نوتیفیکیشن می‌فرستد.
   3. کاربر با لمس پیام به صفحه هدیه‌ها می‌رود.
 
+**UC-04: ثبت هدیه توسط فروشنده**
+
+- بازیگر: هر حساب واردشده (سرویس، نه پنل چهارم)
+- پیش‌شرط: کاربر وارد یکی از سه پنل شده است.
+- جریان اصلی:
+  1. کاربر منوی حساب را باز می‌کند و «ثبت هدیه توسط فروشنده» را انتخاب می‌کند.
+  2. نام، توضیحات، دسته و قیمت تومانی را وارد می‌کند.
+  3. سیستم اعتبار قیمت و فیلدها را بررسی می‌کند.
+  4. هدیه با نام حساب به‌عنوان فروشنده ذخیره می‌شود.
+  5. هدیه در «هدیه‌های من»، فروشگاه کاربر و کاتالوگ مدیر ظاهر می‌شود.
+- جریان جایگزین: قیمت خالی یا نامعتبر باشد، پیام خطای فارسی نشان داده می‌شود و چیزی ذخیره نمی‌شود.
+- پس‌شرط: سه پنل اصلی بدون تغییر می‌مانند و هدیه قابل سفارش است.
+
 ---
 
 ## ۵. نمودار کلاس (Class Diagram)
@@ -175,7 +204,7 @@ flowchart LR
 | User | id, name, email, passwordHash, role, inviteCode | register(), login(), createInviteLink() |
 | Person | id, ownerId, name, relation, eventType, eventDate | add(), edit(), remove(), daysLeft() |
 | InviteLink | id, code, ownerId, createdAt | generate(), registerGuest() |
-| Gift | id, name, description, price, imageUrl, active | create(), update(), delete() |
+| Gift | id, name, description, price, category, sellerName, imageUrl, active | create(), update(), delete(), categoryLabel() |
 | Order | id, userId, personId, giftId, discountCodeId, finalPrice, status, createdAt | place(), calculatePrice(), updateStatus() |
 | DiscountCode | id, code, percent, expiresAt, ownerId, used | generate(), validate(), apply() |
 | Reminder | id, personId, sendAt, type (3days/sameDay), sent | schedule(), send() |
@@ -217,6 +246,8 @@ classDiagram
         +name
         +description
         +price
+        +category
+        +sellerName
         +imageUrl
         +active
     }
@@ -294,7 +325,7 @@ classDiagram
 | users | id | - | name, email (یکتا), password_hash, role |
 | persons | id | owner_id → users.id | name, relation, event_type, event_date |
 | invite_links | id | owner_id → users.id | code (یکتا), created_at |
-| gifts | id | - | name, description, price, image_url, active |
+| gifts | id | - | name, description, price, category, seller_name, image_url, active |
 | discount_codes | id | owner_id → users.id (اختیاری) | code (یکتا), percent, expires_at, used |
 | orders | id | user_id → users.id، person_id → persons.id، gift_id → gifts.id، discount_code_id → discount_codes.id (اختیاری) | final_price, status, created_at |
 | reminders | id | person_id → persons.id | send_at, type, sent |
@@ -339,6 +370,8 @@ erDiagram
         string name
         string description
         int price
+        string category
+        string seller_name
         string image_url
         bool active
     }
@@ -413,4 +446,5 @@ erDiagram
 7. کد تخفیف
 8. پنل ادمین
 9. پنل سازمان‌ها
-10. تست و مستندسازی نهایی
+10. سرویس ثبت هدیهٔ فروشنده (داخل سه پنل، بدون نقش چهارم)
+11. تست و مستندسازی نهایی

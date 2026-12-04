@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.AlertDialog
@@ -55,7 +56,9 @@ import com.smartgiftcalendar.app.ui.screens.CalendarScreen
 import com.smartgiftcalendar.app.ui.screens.CompanyScreen
 import com.smartgiftcalendar.app.ui.screens.DashboardScreen
 import com.smartgiftcalendar.app.ui.screens.InviteScreen
+import com.smartgiftcalendar.app.ui.screens.SellerScreen
 import com.smartgiftcalendar.app.ui.screens.ShopScreen
+import com.smartgiftcalendar.app.ui.seller.SellerViewModel
 import com.smartgiftcalendar.app.ui.shop.ShopViewModel
 import com.smartgiftcalendar.app.ui.theme.Spacing
 
@@ -66,8 +69,8 @@ import com.smartgiftcalendar.app.ui.theme.Spacing
 @Composable
 fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
     val container = LocalContext.current.appContainer
-    val factory = remember(container, user.role) {
-        AppViewModelFactory(container.appRepository, user.role)
+    val factory = remember(container, user.role, user.name) {
+        AppViewModelFactory(container.appRepository, user.role, sellerName = user.name)
     }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -78,7 +81,12 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
         selectedRoute = currentRoute,
         onTabSelected = { route -> navController.navigateToTab(route, user.role) },
         onLogout = onLogout,
-        onResetData = { container.appRepository.resetDemoData() }
+        onResetData = { container.appRepository.resetDemoData() },
+        onOpenSeller = {
+            if (AppDestinations.canOpenSeller(user.role)) {
+                navController.navigate(AppDestinations.seller.route)
+            }
+        }
     ) { innerPadding ->
         NavHost(
             navController = navController,
@@ -120,6 +128,19 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
                     uiState = uiState,
                     onRegisterFriend = viewModel::registerFriend
                 )
+            }
+            composable(AppDestinations.seller.route) {
+                if (AppDestinations.canOpenSeller(user.role)) {
+                    val viewModel: SellerViewModel = viewModel(factory = factory)
+                    val uiState by viewModel.uiState.collectAsState()
+                    SellerScreen(
+                        uiState = uiState,
+                        onSaveGift = viewModel::saveGift,
+                        onDeleteGift = viewModel::deleteGift
+                    )
+                } else {
+                    AccessDenied()
+                }
             }
 
             // Guards are kept here as well, so a wrong role landing on these routes sees a refusal.
@@ -179,6 +200,7 @@ fun MainScaffoldShell(
     onTabSelected: (String) -> Unit,
     onLogout: () -> Unit,
     onResetData: () -> Unit = {},
+    onOpenSeller: () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val tabs = remember(user.role) { AppDestinations.tabsFor(user.role) }
@@ -204,7 +226,8 @@ fun MainScaffoldShell(
                     AccountMenu(
                         user = user,
                         onLogout = onLogout,
-                        onResetData = onResetData
+                        onResetData = onResetData,
+                        onOpenSeller = onOpenSeller
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -269,7 +292,8 @@ private fun MainNavigationBar(
 private fun AccountMenu(
     user: SessionUser,
     onLogout: () -> Unit,
-    onResetData: () -> Unit
+    onResetData: () -> Unit,
+    onOpenSeller: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -293,6 +317,20 @@ private fun AccountMenu(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.seller_area)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.CardGiftcard,
+                        contentDescription = stringResource(R.string.seller_area)
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    onOpenSeller()
+                }
+            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.logout)) },

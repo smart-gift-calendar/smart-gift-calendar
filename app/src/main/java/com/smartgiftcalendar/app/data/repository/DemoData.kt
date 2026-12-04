@@ -24,7 +24,8 @@ object DemoData {
             name = "دسته گل رز",
             description = "گل تازه فصلی، دسته‌شده با روبان",
             price = 3_500_000,
-            category = "flowers"
+            category = "flowers",
+            sellerName = "گلستان بهار"
         )
         val chocolates = Gift(
             name = "جعبه شکلات",

@@ -48,6 +48,7 @@ import com.smartgiftcalendar.app.core.compactToman
 import com.smartgiftcalendar.app.core.fromPersianDigits
 import com.smartgiftcalendar.app.core.toPersianDigits
 import com.smartgiftcalendar.app.core.toToman
+import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.Order
@@ -71,7 +72,14 @@ import java.time.LocalDate
 fun AdminScreen(
     uiState: AdminUiState,
     onUpdateStatus: (orderId: String, status: OrderStatus) -> Unit,
-    onSaveGift: (id: String?, name: String, description: String, price: Long) -> Unit,
+    onSaveGift: (
+        id: String?,
+        name: String,
+        description: String,
+        price: Long,
+        category: String,
+        sellerName: String
+    ) -> Unit,
     onDeleteGift: (id: String) -> Unit,
     onCreateDiscount: (code: String, percent: Int, expiryDate: LocalDate) -> Boolean,
     modifier: Modifier = Modifier
@@ -384,7 +392,7 @@ private fun AdminOrderCard(order: Order, onUpdateStatus: (String, OrderStatus) -
 @Composable
 private fun GiftsTab(
     gifts: List<Gift>,
-    onSaveGift: (String?, String, String, Long) -> Unit,
+    onSaveGift: (String?, String, String, Long, String, String) -> Unit,
     onDeleteGift: (String) -> Unit
 ) {
     var editingGift by remember { mutableStateOf<Gift?>(null) }
@@ -462,7 +470,14 @@ private fun GiftsTab(
                             if (name.isBlank() || description.isBlank() || price == null || price <= 0) {
                                 feedbackRes = R.string.invalid_gift_error
                             } else {
-                                onSaveGift(editingGift?.id, name.trim(), description.trim(), price)
+                                onSaveGift(
+                                    editingGift?.id,
+                                    name.trim(),
+                                    description.trim(),
+                                    price,
+                                    editingGift?.category.orEmpty(),
+                                    editingGift?.sellerName ?: DEFAULT_SELLER_NAME
+                                )
                                 feedbackRes = if (editingGift == null) {
                                     R.string.gift_added
                                 } else {

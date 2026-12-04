@@ -9,12 +9,14 @@ import com.smartgiftcalendar.app.ui.calendar.CalendarViewModel
 import com.smartgiftcalendar.app.ui.company.CompanyViewModel
 import com.smartgiftcalendar.app.ui.dashboard.DashboardViewModel
 import com.smartgiftcalendar.app.ui.invite.InviteViewModel
+import com.smartgiftcalendar.app.ui.seller.SellerViewModel
 import com.smartgiftcalendar.app.ui.shop.ShopViewModel
 
 /** Builds every signed-in ViewModel from the same repository, once per navigation entry. */
 class AppViewModelFactory(
     private val repository: AppRepository,
-    private val role: UserRole
+    private val role: UserRole,
+    private val sellerName: String = ""
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
@@ -31,6 +33,8 @@ class AppViewModelFactory(
             CompanyViewModel(repository) as T
         modelClass.isAssignableFrom(InviteViewModel::class.java) ->
             InviteViewModel(repository) as T
+        modelClass.isAssignableFrom(SellerViewModel::class.java) ->
+            SellerViewModel(repository, sellerName) as T
         else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
     }
 }

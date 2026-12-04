@@ -3,6 +3,7 @@ package com.smartgiftcalendar.app.data.repository
 import com.smartgiftcalendar.app.data.model.BirthdayEntry
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.CompanyEvent
+import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.InviteRegistration
@@ -60,9 +61,26 @@ interface AppRepository {
     /** Registers a guest through the owner's invite code; false when the code is wrong. */
     fun registerThroughInvite(name: String, inviteCode: String, birthday: LocalDate): Boolean
 
-    fun addGift(name: String, description: String, price: Long)
+    /**
+     * Adds a catalogue item. [sellerName] lets a user list gifts such as flowers with a price,
+     * while [category] is the stored key of a [com.smartgiftcalendar.app.data.model.GiftCategory].
+     */
+    fun addGift(
+        name: String,
+        description: String,
+        price: Long,
+        category: String = "",
+        sellerName: String = DEFAULT_SELLER_NAME
+    )
 
-    fun updateGift(id: String, name: String, description: String, price: Long)
+    fun updateGift(
+        id: String,
+        name: String,
+        description: String,
+        price: Long,
+        category: String = "",
+        sellerName: String = DEFAULT_SELLER_NAME
+    )
 
     fun deleteGift(id: String)
 

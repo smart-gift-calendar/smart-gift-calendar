@@ -3,12 +3,14 @@ package com.smartgiftcalendar.app.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Redeem
 import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.Business
+import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Link
@@ -62,6 +64,16 @@ internal object AppDestinations {
         // The user's hero sends them shopping for a gift, which is a task, not a tab name.
         actionLabelRes = R.string.dash_order_gift
     )
+    /**
+     * Seller catalogue service. It is deliberately absent from [tabsFor]: the app still has exactly
+     * three role panels, and this screen is opened from the account menu as a shared service.
+     */
+    val seller = AppDestination(
+        route = "seller",
+        labelRes = R.string.seller_area,
+        filledIcon = Icons.Filled.CardGiftcard,
+        outlinedIcon = Icons.Outlined.CardGiftcard
+    )
     val admin = AppDestination(
         route = "admin",
         labelRes = R.string.admin_panel,
@@ -75,7 +87,7 @@ internal object AppDestinations {
         outlinedIcon = Icons.Outlined.Business
     )
 
-    private val all = listOf(dashboard, calendar, invite, shop, admin, company)
+    private val all = listOf(dashboard, calendar, invite, shop, seller, admin, company)
 
     /** Bottom-bar destinations for [role], dashboard first. */
     fun tabsFor(role: UserRole): List<AppDestination> = when (role) {
@@ -89,6 +101,13 @@ internal object AppDestinations {
 
     /** True only when [route] is a tab of [role], which is what the navigation guard checks. */
     fun isTab(role: UserRole, route: String): Boolean = tabsFor(role).any { it.route == route }
+
+    /**
+     * The seller service is available to every signed-in account. It does not add a panel or role,
+     * so the professor's "three panels" constraint stays intact.
+     */
+    fun canOpenSeller(role: UserRole): Boolean = role == UserRole.USER || role == UserRole.ADMIN ||
+        role == UserRole.COMPANY
 
     /** The dashboard hero's main next step per role. */
     fun primaryActionFor(role: UserRole): AppDestination = when (role) {
