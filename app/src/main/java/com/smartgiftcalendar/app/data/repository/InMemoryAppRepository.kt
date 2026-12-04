@@ -9,6 +9,7 @@ import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.InviteRegistration
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
+import com.smartgiftcalendar.app.data.local.AppStateStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,10 +23,13 @@ import java.time.LocalDate
 class InMemoryAppRepository(
     initialState: AppState = DemoData.initialState(),
     // Injected so tests and reminders can reason about a fixed day instead of the wall clock.
-    private val currentDate: () -> LocalDate = { LocalDate.now() }
+    private val currentDate: () -> LocalDate = { LocalDate.now() },
+    // Null keeps the repository purely in memory for tests and screenshot fixtures.
+    private val store: AppStateStore? = null
 ) : AppRepository {
 
-    private val mutableState = MutableStateFlow(initialState)
+    // A saved snapshot wins, so every panel continues where the last session stopped.
+    private val mutableState = MutableStateFlow(store?.load() ?: initialState)
 
     override val state: StateFlow<AppState> = mutableState.asStateFlow()
 
@@ -41,7 +45,11 @@ class InMemoryAppRepository(
             date = date,
             note = note.trim()
         )
-        mutableState.update { it.copy(birthdays = it.birthdays + entry) }
+        commit { it.copy(birthdays = it.birthdays + entry) }
+    }
+
+    override fun deleteBirthday(id: String) {
+        commit { state -> state.copy(birthdays = state.birthdays.filterNot { it.id == id }) }
     }
 
     override fun addCompanyEvent(
@@ -56,7 +64,7 @@ class InMemoryAppRepository(
             date = date,
             companyName = companyName.trim()
         )
-        mutableState.update { it.copy(companyEvents = it.companyEvents + event) }
+        commit { it.copy(companyEvents = it.companyEvents + event) }
     }
 
     override fun placeOrder(
@@ -78,7 +86,7 @@ class InMemoryAppRepository(
             discountPercent = discount?.percent ?: 0,
             createdAt = currentDate()
         )
-        mutableState.update { it.copy(orders = listOf(order) + it.orders) }
+        commit { it.copy(orders = listOf(order) + it.orders) }
         return order
     }
 
@@ -95,7 +103,7 @@ class InMemoryAppRepository(
             recipientName = recipientName.trim(),
             createdAt = currentDate()
         )
-        mutableState.update { it.copy(orders = listOf(order) + it.orders) }
+        commit { it.copy(orders = listOf(order) + it.orders) }
         return order
     }
 
@@ -116,7 +124,7 @@ class InMemoryAppRepository(
             relation = BirthdayRelation.FRIEND,
             date = birthday
         )
-        mutableState.update { state ->
+        commit { state ->
             state.copy(
                 birthdays = state.birthdays + entry,
                 inviteRegistrations = state.inviteRegistrations +
@@ -129,11 +137,11 @@ class InMemoryAppRepository(
 
     override fun addGift(name: String, description: String, price: Long) {
         val gift = Gift(name = name.trim(), description = description.trim(), price = price)
-        mutableState.update { it.copy(gifts = it.gifts + gift) }
+        commit { it.copy(gifts = it.gifts + gift) }
     }
 
     override fun updateGift(id: String, name: String, description: String, price: Long) {
-        mutableState.update { state ->
+        commit { state ->
             state.copy(
                 gifts = state.gifts.map { gift ->
                     if (gift.id == id) {
@@ -151,7 +159,7 @@ class InMemoryAppRepository(
     }
 
     override fun deleteGift(id: String) {
-        mutableState.update { state ->
+        commit { state ->
             state.copy(gifts = state.gifts.filterNot { it.id == id })
         }
     }
@@ -169,12 +177,22 @@ class InMemoryAppRepository(
             createdBy = "مدیر",
             expiryDate = expiryDate
         )
-        mutableState.update { it.copy(discountCodes = it.discountCodes + discount) }
+        commit { it.copy(discountCodes = it.discountCodes + discount) }
         return true
     }
 
+    override fun resetDemoData() {
+        commit { DemoData.initialState(currentDate()) }
+    }
+
+    /** Publishes the new snapshot and writes it through, so the next launch restores it. */
+    private fun commit(transform: (AppState) -> AppState) {
+        mutableState.update(transform)
+        store?.save(mutableState.value)
+    }
+
     override fun updateOrderStatus(orderId: String, status: OrderStatus) {
-        mutableState.update { state ->
+        commit { state ->
             state.copy(
                 orders = state.orders.map { order ->
                     if (order.id == orderId) order.copy(status = status) else order

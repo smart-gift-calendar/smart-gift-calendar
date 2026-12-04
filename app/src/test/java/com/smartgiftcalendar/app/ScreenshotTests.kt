@@ -167,7 +167,8 @@ class ScreenshotTests {
         snapshot {
             CalendarScreen(
                 uiState = ScreenshotFixtures.calendar,
-                onAddBirthday = { _, _, _, _ -> }
+                onAddBirthday = { _, _, _, _ -> },
+                onDeleteBirthday = {}
             )
         }
     }

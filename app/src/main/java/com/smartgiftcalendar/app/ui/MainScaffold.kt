@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,6 +21,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -74,7 +77,8 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
         user = user,
         selectedRoute = currentRoute,
         onTabSelected = { route -> navController.navigateToTab(route, user.role) },
-        onLogout = onLogout
+        onLogout = onLogout,
+        onResetData = { container.appRepository.resetDemoData() }
     ) { innerPadding ->
         NavHost(
             navController = navController,
@@ -94,10 +98,11 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
             composable(AppDestinations.calendar.route) {
                 val viewModel: CalendarViewModel = viewModel(factory = factory)
                 val uiState by viewModel.uiState.collectAsState()
-                CalendarScreen(
-                    uiState = uiState,
-                    onAddBirthday = viewModel::addBirthday
-                )
+                                    CalendarScreen(
+                        uiState = uiState,
+                        onAddBirthday = viewModel::addBirthday,
+                        onDeleteBirthday = viewModel::deleteBirthday
+                    )
             }
             composable(AppDestinations.shop.route) {
                 val viewModel: ShopViewModel = viewModel(factory = factory)
@@ -173,6 +178,7 @@ fun MainScaffoldShell(
     selectedRoute: String,
     onTabSelected: (String) -> Unit,
     onLogout: () -> Unit,
+    onResetData: () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val tabs = remember(user.role) { AppDestinations.tabsFor(user.role) }
@@ -194,7 +200,13 @@ fun MainScaffoldShell(
                         )
                     }
                 },
-                actions = { AccountMenu(user = user, onLogout = onLogout) },
+                actions = {
+                    AccountMenu(
+                        user = user,
+                        onLogout = onLogout,
+                        onResetData = onResetData
+                    )
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
                     titleContentColor = MaterialTheme.colorScheme.onSurface
@@ -254,8 +266,13 @@ private fun MainNavigationBar(
 }
 
 @Composable
-private fun AccountMenu(user: SessionUser, onLogout: () -> Unit) {
+private fun AccountMenu(
+    user: SessionUser,
+    onLogout: () -> Unit,
+    onResetData: () -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
 
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -290,7 +307,44 @@ private fun AccountMenu(user: SessionUser, onLogout: () -> Unit) {
                     onLogout()
                 }
             )
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.reset_demo_data)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.RestartAlt,
+                        contentDescription = null
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    confirmReset = true
+                }
+            )
         }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.reset_demo_data_title)) },
+            text = { Text(stringResource(R.string.reset_demo_data_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onResetData()
+                        confirmReset = false
+                    }
+                ) {
+                    Text(stringResource(R.string.reset))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 

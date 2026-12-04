@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +65,7 @@ fun ShopScreen(
     modifier: Modifier = Modifier
 ) {
     var selectedGiftId by remember { mutableStateOf<String?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     var customerName by remember(user.name) { mutableStateOf(user.name) }
     var recipientName by remember { mutableStateOf("") }
     var discountCode by remember(uiState.availableDiscount?.code) {
@@ -72,8 +74,17 @@ fun ShopScreen(
     var errorRes by remember { mutableStateOf<Int?>(null) }
     var placedOrder by remember { mutableStateOf<Order?>(null) }
 
+    val query = searchQuery.trim()
+    val visibleGifts = if (query.isEmpty()) {
+        uiState.gifts
+    } else {
+        uiState.gifts.filter {
+            it.name.contains(query, ignoreCase = true) ||
+                it.description.contains(query, ignoreCase = true)
+        }
+    }
     val selectedGift = uiState.gifts.firstOrNull { it.id == selectedGiftId }
-        ?: uiState.gifts.firstOrNull()
+        ?: visibleGifts.firstOrNull()
     val normalizedCode = discountCode.trim()
     val discount = uiState.discountCodes.firstOrNull {
         it.isUsable() && it.code.equals(normalizedCode, ignoreCase = true)
@@ -122,16 +133,40 @@ fun ShopScreen(
             SectionHeader(title = stringResource(R.string.gifts))
         }
 
-        if (uiState.gifts.isEmpty()) {
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = { Text(stringResource(R.string.search_gifts)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
+
+        if (visibleGifts.isEmpty()) {
             item {
                 EmptyState(
-                    icon = Icons.Filled.CardGiftcard,
-                    title = stringResource(R.string.gifts),
-                    body = stringResource(R.string.dash_no_occasions_hint)
+                    icon = if (query.isEmpty()) Icons.Filled.CardGiftcard else Icons.Filled.Search,
+                    title = if (query.isEmpty()) {
+                        stringResource(R.string.gifts)
+                    } else {
+                        stringResource(R.string.no_gift_results)
+                    },
+                    body = if (query.isEmpty()) {
+                        stringResource(R.string.dash_no_occasions_hint)
+                    } else {
+                        stringResource(R.string.no_gift_results_hint)
+                    }
                 )
             }
         } else {
-            items(uiState.gifts, key = { it.id }) { gift ->
+            items(visibleGifts, key = { it.id }) { gift ->
                 GiftOption(
                     gift = gift,
                     selected = gift.id == selectedGift?.id,

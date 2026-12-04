@@ -50,4 +50,8 @@ class CalendarViewModel(private val repository: AppRepository) : ViewModel() {
     fun addBirthday(name: String, relation: BirthdayRelation, date: LocalDate, note: String) {
         repository.addBirthday(name, relation, date, note)
     }
+
+    fun deleteBirthday(id: String) {
+        repository.deleteBirthday(id)
+    }
 }

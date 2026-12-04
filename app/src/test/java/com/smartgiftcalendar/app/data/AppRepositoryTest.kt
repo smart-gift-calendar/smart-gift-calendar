@@ -1,6 +1,9 @@
 package com.smartgiftcalendar.app.data
 
+import com.smartgiftcalendar.app.data.local.AppStateStore
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
+import com.smartgiftcalendar.app.data.model.UserProfile
+import com.smartgiftcalendar.app.data.repository.AppState
 import com.smartgiftcalendar.app.data.repository.DemoData
 import com.smartgiftcalendar.app.data.repository.InMemoryAppRepository
 import org.junit.Assert.assertEquals
@@ -101,5 +104,68 @@ class AppRepositoryTest {
 
         assertEquals("رضا", added.name)
         assertEquals(BirthdayRelation.FRIEND, added.relation)
+    }
+
+    @Test
+    fun deletingABirthdayRemovesIt() {
+        val repository = repository()
+        val birthday = repository.state.value.birthdays.first()
+
+        repository.deleteBirthday(birthday.id)
+
+        assertFalse(repository.state.value.birthdays.any { it.id == birthday.id })
+    }
+
+    @Test
+    fun savedStateIsRestoredInsteadOfTheDemoData() {
+        val saved = DemoData.initialState(today).copy(
+            profile = UserProfile(name = "ذخیره‌شده", inviteCode = "SAVED")
+        )
+        val repository = InMemoryAppRepository(
+            currentDate = { today },
+            store = FakeStore(saved)
+        )
+
+        assertEquals("ذخیره‌شده", repository.state.value.profile.name)
+    }
+
+    @Test
+    fun everyMutationIsWrittenToTheStore() {
+        val store = FakeStore()
+        val repository = InMemoryAppRepository(
+            initialState = DemoData.initialState(today),
+            currentDate = { today },
+            store = store
+        )
+
+        repository.addBirthday("رضا", BirthdayRelation.FRIEND, today.plusDays(2), "همکار")
+
+        assertNotNull(store.saved)
+        assertTrue(store.saved!!.birthdays.any { it.name == "رضا" })
+    }
+
+    @Test
+    fun resettingRestoresTheDemoSnapshot() {
+        val empty = DemoData.initialState(today).copy(birthdays = emptyList())
+        val store = FakeStore()
+        val repository = InMemoryAppRepository(
+            initialState = empty,
+            currentDate = { today },
+            store = store
+        )
+
+        repository.resetDemoData()
+
+        assertTrue(repository.state.value.birthdays.isNotEmpty())
+        assertTrue(store.saved!!.birthdays.isNotEmpty())
+    }
+
+    /** In-memory stand-in for [AppStateStore]; the JSON file itself is Android-only. */
+    private class FakeStore(var saved: AppState? = null) : AppStateStore {
+        override fun load(): AppState? = saved
+
+        override fun save(state: AppState) {
+            saved = state
+        }
     }
 }

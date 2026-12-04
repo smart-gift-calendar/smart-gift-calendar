@@ -49,6 +49,10 @@
     <string name="company_panel_desc">مدیریت رویدادهای کارکنان و سفارش‌های شرکتی</string>
     <string name="logout">خروج</string>
     <string name="account_menu">منوی حساب کاربری</string>
+    <string name="reset_demo_data">بازنشانی داده‌های نمایشی</string>
+    <string name="reset_demo_data_title">بازنشانی داده‌ها</string>
+    <string name="reset_demo_data_message">همهٔ تغییرهای ذخیره‌شده پاک و داده‌های نمونه بازگردانی می‌شوند. ادامه می‌دهید؟</string>
+    <string name="reset">بازنشانی</string>
 
     <!-- Calendar -->
     <string name="smart_calendar">تقویم هوشمند</string>
@@ -65,6 +69,9 @@
     <string name="name_required">نام الزامی است.</string>
     <string name="date_format_error">تاریخ را به شکل ۱۴۰۵/۰۹/۱۲ یا 2026-12-03 وارد کنید.</string>
     <string name="save_birthday">ذخیره تولد</string>
+    <string name="delete_birthday">حذف مناسبت</string>
+    <string name="delete_birthday_title">حذف مناسبت</string>
+    <string name="delete_birthday_message">«%1$s» از تقویم حذف شود؟</string>
     <string name="date_label">تاریخ: %1$s</string>
     <string name="today_reminder">امروز! یادآوری در روز تولد ارسال شد.</string>
     <string name="in_three_days_reminder">۳ روز دیگر — یادآوری زمان‌بندی شد.</string>
@@ -110,6 +117,9 @@
     <string name="enter_name_recipient_error">نام خود و گیرنده را وارد کنید.</string>
     <string name="order_placed">سفارش ثبت شد! جمع کل: %1$s</string>
     <string name="place_order">ثبت سفارش</string>
+    <string name="search_gifts">جستجوی هدیه</string>
+    <string name="no_gift_results">هدیه‌ای با این مشخصات پیدا نشد.</string>
+    <string name="no_gift_results_hint">عبارت دیگری را امتحان کنید یا جستجو را پاک کنید.</string>
 
     <!-- Admin -->
     <string name="admin_panel_title">پنل مدیریت</string>

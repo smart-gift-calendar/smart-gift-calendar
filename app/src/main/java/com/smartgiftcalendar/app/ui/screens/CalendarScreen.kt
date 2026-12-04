@@ -18,9 +18,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -63,9 +66,11 @@ import java.time.LocalDate
 fun CalendarScreen(
     uiState: CalendarUiState,
     onAddBirthday: (name: String, relation: BirthdayRelation, date: LocalDate, note: String) -> Unit,
+    onDeleteBirthday: (id: String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showForm by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<BirthdayUi?>(null) }
     var name by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
@@ -183,9 +188,39 @@ fun CalendarScreen(
             }
         } else {
             items(uiState.upcoming, key = { it.id }) { entry ->
-                BirthdayRow(entry = entry, today = uiState.today)
+                BirthdayRow(
+                    entry = entry,
+                    today = uiState.today,
+                    onDelete = { pendingDelete = entry }
+                )
             }
         }
+    }
+
+    pendingDelete?.let { entry ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete_birthday_title)) },
+            text = { Text(stringResource(R.string.delete_birthday_message, entry.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteBirthday(entry.id)
+                        pendingDelete = null
+                    }
+                ) {
+                    Text(
+                        text = stringResource(R.string.delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
     }
 }
 
@@ -270,7 +305,7 @@ private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BirthdayRow(entry: BirthdayUi, today: LocalDate) {
+private fun BirthdayRow(entry: BirthdayUi, today: LocalDate, onDelete: () -> Unit) {
     val days = OccasionDates.daysUntil(entry.date, today)
     val badge = when {
         days == 0L -> JoyfulColors.roseContainer to JoyfulColors.roseInk
@@ -318,6 +353,14 @@ private fun BirthdayRow(entry: BirthdayUi, today: LocalDate) {
                 container = badge.first,
                 contentColor = badge.second
             )
+            IconButton(onClick = onDelete) {
+                Icon(
+                    imageVector = Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.delete_birthday),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
             Pill(

@@ -40,6 +40,8 @@ interface AppRepository {
 
     fun addBirthday(name: String, relation: BirthdayRelation, date: LocalDate, note: String)
 
+    fun deleteBirthday(id: String)
+
     fun addCompanyEvent(employeeName: String, type: com.smartgiftcalendar.app.data.model.CompanyEventType, date: LocalDate, companyName: String)
 
     /** Returns the placed order, or null when the gift no longer exists. */
@@ -60,4 +62,7 @@ interface AppRepository {
     fun addDiscountCode(code: String, percent: Int, expiryDate: LocalDate): Boolean
 
     fun updateOrderStatus(orderId: String, status: OrderStatus)
+
+    /** Restores the seeded demo snapshot and overwrites the saved one. */
+    fun resetDemoData()
 }
