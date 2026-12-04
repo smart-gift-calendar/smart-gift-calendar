@@ -5,43 +5,34 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
-import com.smartgiftcalendar.app.data.local.entity.Order
+import com.smartgiftcalendar.app.data.local.entity.InviteLink
 import kotlinx.coroutines.flow.Flow
 
-/** Data access for placed [Order] rows. */
+/** Data access for [InviteLink] rows. */
 @Dao
-interface OrderDao {
+interface InviteLinkDao {
 
     @Insert
-    suspend fun insert(order: Order): Long
-
-    @Insert
-    suspend fun insertAll(orders: List<Order>): List<Long>
+    suspend fun insert(inviteLink: InviteLink): Long
 
     @Update
-    suspend fun update(order: Order)
+    suspend fun update(inviteLink: InviteLink)
 
     @Delete
-    suspend fun delete(order: Order)
+    suspend fun delete(inviteLink: InviteLink)
 
-    @Query("SELECT * FROM orders ORDER BY created_at DESC")
-    fun observeAll(): Flow<List<Order>>
+    @Query("SELECT * FROM invite_links ORDER BY created_at DESC")
+    fun observeAll(): Flow<List<InviteLink>>
 
-    @Query("SELECT * FROM orders WHERE user_id = :userId ORDER BY created_at DESC")
-    fun observeByUser(userId: Long): Flow<List<Order>>
+    @Query("SELECT * FROM invite_links WHERE owner_id = :ownerId ORDER BY created_at DESC")
+    fun observeByOwner(ownerId: Long): Flow<List<InviteLink>>
 
-    @Query("SELECT * FROM orders WHERE status = :status ORDER BY created_at DESC")
-    fun observeByStatus(status: String): Flow<List<Order>>
+    @Query("SELECT * FROM invite_links WHERE code = :code LIMIT 1")
+    suspend fun getByCode(code: String): InviteLink?
 
-    @Query("SELECT * FROM orders WHERE id = :id")
-    suspend fun getById(id: Long): Order?
+    @Query("SELECT * FROM invite_links WHERE id = :id")
+    suspend fun getById(id: Long): InviteLink?
 
-    @Query("SELECT * FROM orders WHERE user_id = :userId AND status = :status ORDER BY created_at DESC")
-    suspend fun getByUserAndStatus(userId: Long, status: String): List<Order>
-
-    @Query("UPDATE orders SET status = :status WHERE id = :id")
-    suspend fun updateStatus(id: Long, status: String)
-
-    @Query("SELECT COUNT(*) FROM orders")
-    suspend fun count(): Int
+    @Query("SELECT * FROM invite_links WHERE owner_id = :ownerId LIMIT 1")
+    suspend fun getByOwner(ownerId: Long): InviteLink?
 }
