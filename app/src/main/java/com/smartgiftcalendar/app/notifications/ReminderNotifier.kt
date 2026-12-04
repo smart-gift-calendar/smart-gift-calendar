@@ -10,20 +10,24 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.FakeRepository
 import com.smartgiftcalendar.app.data.OccasionDates
+import com.smartgiftcalendar.app.data.model.BirthdayEntry
 
 object ReminderNotifier {
     private const val CHANNEL_ID = "birthday_reminders"
 
-    fun showDueReminders(context: Context) {
+    /** Posts a reminder for every birthday that is today or three days away. */
+    fun showDueReminders(context: Context, birthdays: List<BirthdayEntry>) {
         createChannel(context)
         val hasPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
         if (!hasPermission) return
 
         val manager = NotificationManagerCompat.from(context)
-        val reminders = OccasionDates.remindersForToday(FakeRepository.birthdays) { it.date }
+        val reminders = OccasionDates.remindersForToday(birthdays) { it.date }
         reminders.forEachIndexed { index, (entry, days) ->
             // Localized reminder text for 3 days before or birthday day.
             val message = if (days == 0L) {
@@ -32,7 +36,7 @@ object ReminderNotifier {
                 context.getString(R.string.reminder_three_days, entry.name)
             }
             val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_menu_my_calendar)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.notification_title))
                 .setContentText(message)
                 .setPriority(NotificationCompat.PRIORITY_DEFAULT)

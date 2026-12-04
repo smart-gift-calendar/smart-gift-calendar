@@ -1,3 +1,10 @@
 <resources>
-    <style name="Theme.SmartGiftCalendar" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="window_background">#FBF6F3</color>
+
+    <style name="Theme.SmartGiftCalendar" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
 </resources>

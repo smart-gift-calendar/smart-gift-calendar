@@ -1,21 +1,30 @@
 package com.smartgiftcalendar.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.LocalOffer
+import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,201 +33,528 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.FakeRepository
+import com.smartgiftcalendar.app.core.DateInput
+import com.smartgiftcalendar.app.core.compactToman
+import com.smartgiftcalendar.app.core.fromPersianDigits
+import com.smartgiftcalendar.app.core.toPersianDigits
+import com.smartgiftcalendar.app.core.toToman
+import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
+import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
+import com.smartgiftcalendar.app.ui.admin.AdminUiState
+import com.smartgiftcalendar.app.ui.components.AppCard
+import com.smartgiftcalendar.app.ui.components.EmptyState
+import com.smartgiftcalendar.app.ui.components.Pill
+import com.smartgiftcalendar.app.ui.components.ScreenIntro
+import com.smartgiftcalendar.app.ui.components.SectionHeader
+import com.smartgiftcalendar.app.ui.components.jalaliLabel
+import com.smartgiftcalendar.app.ui.theme.JoyfulColors
+import com.smartgiftcalendar.app.ui.theme.Spacing
 import java.time.LocalDate
 
+/**
+ * Shop admin panel: the order pipeline, the gift catalogue and discount codes. Each section is a
+ * tab, and every action goes back through the ViewModel so the dashboard stays in sync.
+ */
 @Composable
-fun AdminScreen() {
+fun AdminScreen(
+    uiState: AdminUiState,
+    onUpdateStatus: (orderId: String, status: OrderStatus) -> Unit,
+    onSaveGift: (id: String?, name: String, description: String, price: Long) -> Unit,
+    onDeleteGift: (id: String) -> Unit,
+    onCreateDiscount: (code: String, percent: Int, expiryDate: LocalDate) -> Boolean,
+    modifier: Modifier = Modifier
+) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    val tabs = listOf(stringResource(R.string.orders), stringResource(R.string.gifts), stringResource(R.string.discount_codes))
+    val labels = listOf(
+        stringResource(R.string.orders),
+        stringResource(R.string.gifts),
+        stringResource(R.string.discount_codes)
+    )
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Text(
-            stringResource(R.string.admin_panel_title),
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier.padding(16.dp)
-        )
-
-        // Simple tabs for admin sections.
-        TabRow(selectedTabIndex = selectedTab) {
-            tabs.forEachIndexed { index, title ->
-                Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(title) })
-            }
+    Column(modifier = modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier.padding(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            ScreenIntro(
+                title = stringResource(R.string.admin_panel_title),
+                subtitle = stringResource(R.string.admin_panel_subtitle)
+            )
+            AdminKpis(uiState)
         }
 
-        when (selectedTab) {
-            0 -> OrdersTab()
-            1 -> GiftsTab()
-            2 -> DiscountCodesTab()
+        SegmentedTabs(labels = labels, selected = selectedTab, onSelect = { selectedTab = it })
+
+        Box(modifier = Modifier.weight(1f)) {
+            when (selectedTab) {
+                0 -> OrdersTab(uiState.orders, onUpdateStatus)
+                1 -> GiftsTab(
+                    gifts = uiState.gifts,
+                    onSaveGift = onSaveGift,
+                    onDeleteGift = onDeleteGift
+                )
+                else -> DiscountsTab(
+                    discounts = uiState.discounts,
+                    onCreateDiscount = onCreateDiscount
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun OrdersTab() {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+private fun AdminKpis(uiState: AdminUiState) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        item { Text(stringResource(R.string.orders), style = MaterialTheme.typography.titleLarge) }
-        items(FakeRepository.orders, key = { it.id }) { order ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.gift_for_recipient, order.gift.name, order.recipientName), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.customer_label, order.customerName))
-                    Text(stringResource(R.string.final_price, "$${"%.2f".format(order.total)}"))
-                    Text(stringResource(R.string.status_label, stringResource(order.status.labelRes)))
-                    // Change status with a simple button.
-                    Button(onClick = {
-                        val next = when (order.status) {
-                            OrderStatus.PENDING -> OrderStatus.PROCESSING
-                            OrderStatus.PROCESSING -> OrderStatus.DELIVERED
-                            OrderStatus.DELIVERED -> OrderStatus.PENDING
-                        }
-                        FakeRepository.updateOrderStatus(order.id, next)
-                    }) { Text(stringResource(R.string.change_status)) }
-                }
+        AdminStat(
+            icon = Icons.Filled.ShoppingBag,
+            value = uiState.orders.size.toPersianDigits(),
+            label = stringResource(R.string.orders),
+            modifier = Modifier.weight(1f)
+        )
+        AdminStat(
+            icon = Icons.Filled.LocalOffer,
+            value = uiState.pendingCount.toPersianDigits(),
+            label = stringResource(R.string.dash_kpi_pending),
+            modifier = Modifier.weight(1f)
+        )
+        AdminStat(
+            icon = Icons.Filled.CheckCircle,
+            value = uiState.deliveredRevenue.compactToman(),
+            label = stringResource(R.string.dash_kpi_revenue),
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun AdminStat(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    AppCard(modifier = modifier, contentPadding = PaddingValues(12.dp)) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun SegmentedTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.md),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        labels.forEachIndexed { index, label ->
+            val active = index == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (active) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    )
+                    .clickable { onSelect(index) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (active) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
             }
         }
     }
 }
 
 @Composable
-private fun GiftsTab() {
+private fun OrdersTab(orders: List<Order>, onUpdateStatus: (String, OrderStatus) -> Unit) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        if (orders.isEmpty()) {
+            item {
+                EmptyState(
+                    icon = Icons.Filled.ShoppingBag,
+                    title = stringResource(R.string.dash_no_orders),
+                    body = stringResource(R.string.admin_panel_subtitle)
+                )
+            }
+        } else {
+            items(orders, key = { it.id }) { order ->
+                AdminOrderCard(order = order, onUpdateStatus = onUpdateStatus)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdminOrderCard(order: Order, onUpdateStatus: (String, OrderStatus) -> Unit) {
+    val accent = adminStatusAccent(order.status)
+    val nextStatus = when (order.status) {
+        OrderStatus.PENDING -> OrderStatus.PROCESSING
+        OrderStatus.PROCESSING -> OrderStatus.SHIPPED
+        OrderStatus.SHIPPED -> OrderStatus.DELIVERED
+        OrderStatus.DELIVERED -> null
+    }
+
+    AppCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(
+                        R.string.gift_for_recipient,
+                        order.gift.name,
+                        order.recipientName
+                    ),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = stringResource(R.string.customer_label, order.customerName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Pill(
+                text = stringResource(order.status.labelRes),
+                container = accent.first,
+                contentColor = accent.second
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = order.total.toToman(),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = jalaliLabel(order.createdAt),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        if (nextStatus != null) {
+            Button(
+                onClick = { onUpdateStatus(order.id, nextStatus) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.advance_order, stringResource(nextStatus.labelRes)))
+            }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = JoyfulColors.mintInk,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.status_delivered),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = JoyfulColors.mintInk
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GiftsTab(
+    gifts: List<Gift>,
+    onSaveGift: (String?, String, String, Long) -> Unit,
+    onDeleteGift: (String) -> Unit
+) {
     var editingGift by remember { mutableStateOf<Gift?>(null) }
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var priceText by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<String?>(null) }
+    var feedbackRes by remember { mutableStateOf<Int?>(null) }
 
-    val invalidGiftError = stringResource(R.string.invalid_gift_error)
-    val giftAdded = stringResource(R.string.gift_added)
-    val giftUpdated = stringResource(R.string.gift_updated)
-
-    // Fill form when editing a gift.
-    fun startEdit(gift: Gift) {
+    fun fillForm(gift: Gift) {
         editingGift = gift
         name = gift.name
         description = gift.description
         priceText = gift.price.toString()
-        message = null
+        feedbackRes = null
     }
 
     fun clearForm() {
         editingGift = null
-        name = ""; description = ""; priceText = ""; message = null
+        name = ""
+        description = ""
+        priceText = ""
+        feedbackRes = null
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(if (editingGift == null) stringResource(R.string.add_gift) else stringResource(R.string.edit_gift), style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.gift_name)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.description)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = priceText, onValueChange = { priceText = it }, label = { Text(stringResource(R.string.price)) }, modifier = Modifier.fillMaxWidth())
-                    message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = {
-                            val price = priceText.toDoubleOrNull()
+            AppCard {
+                Text(
+                    text = stringResource(
+                        if (editingGift == null) R.string.add_gift else R.string.edit_gift
+                    ),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.gift_name)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text(stringResource(R.string.description)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = priceText,
+                    onValueChange = { priceText = it },
+                    label = { Text(stringResource(R.string.price_toman)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                feedbackRes?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it == R.string.invalid_gift_error) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        }
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    Button(
+                        onClick = {
+                            val price = priceText.fromPersianDigits()
+                                .filter { it.isDigit() }
+                                .toLongOrNull()
                             if (name.isBlank() || description.isBlank() || price == null || price <= 0) {
-                                message = invalidGiftError
+                                feedbackRes = R.string.invalid_gift_error
                             } else {
-                                val current = editingGift
-                                if (current == null) {
-                                    FakeRepository.addGift(name.trim(), description.trim(), price)
-                                    message = giftAdded
+                                onSaveGift(editingGift?.id, name.trim(), description.trim(), price)
+                                feedbackRes = if (editingGift == null) {
+                                    R.string.gift_added
                                 } else {
-                                    FakeRepository.updateGift(current.id, name.trim(), description.trim(), price)
-                                    message = giftUpdated
+                                    R.string.gift_updated
                                 }
-                                clearForm()
-                                // Restore message after clear.
-                                message = if (current == null) giftAdded else giftUpdated
+                                editingGift = null
+                                name = ""
+                                description = ""
+                                priceText = ""
                             }
-                        }) { Text(if (editingGift == null) stringResource(R.string.add_gift) else stringResource(R.string.save_changes)) }
-                        if (editingGift != null) {
-                            TextButton(onClick = { clearForm() }) { Text(stringResource(R.string.cancel)) }
+                        }
+                    ) {
+                        Text(
+                            stringResource(
+                                if (editingGift == null) R.string.add_gift else R.string.save_changes
+                            )
+                        )
+                    }
+                    if (editingGift != null) {
+                        TextButton(onClick = { clearForm() }) {
+                            Text(stringResource(R.string.cancel))
                         }
                     }
                 }
             }
         }
 
-        item { Text(stringResource(R.string.gifts), style = MaterialTheme.typography.titleLarge) }
-        items(FakeRepository.gifts, key = { it.id }) { gift ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(gift.name, style = MaterialTheme.typography.titleMedium)
-                    Text(gift.description)
-                    Text("$${"%.2f".format(gift.price)}")
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { startEdit(gift) }) { Text(stringResource(R.string.edit)) }
-                        // Delete gift from fake repository.
-                        TextButton(onClick = { FakeRepository.deleteGift(gift.id) }) { Text(stringResource(R.string.delete)) }
+        item {
+            SectionHeader(title = stringResource(R.string.gifts))
+        }
+
+        items(gifts, key = { it.id }) { gift ->
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = gift.name, style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = gift.description,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        text = gift.price.toToman(),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                    TextButton(onClick = { fillForm(gift) }) {
+                        Text(stringResource(R.string.edit))
+                    }
+                    TextButton(onClick = { onDeleteGift(gift.id) }) {
+                        Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
 }
 
 @Composable
-private fun DiscountCodesTab() {
+private fun DiscountsTab(
+    discounts: List<DiscountCode>,
+    onCreateDiscount: (String, Int, LocalDate) -> Boolean
+) {
     var code by remember { mutableStateOf("") }
     var percentText by remember { mutableStateOf("") }
     var expiryText by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<String?>(null) }
-
-    val invalidDiscountError = stringResource(R.string.invalid_discount_error)
-    val discountCreated = stringResource(R.string.discount_code_created)
+    var feedbackRes by remember { mutableStateOf<Int?>(null) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
         item {
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.create_discount_code), style = MaterialTheme.typography.titleMedium)
-                    OutlinedTextField(value = code, onValueChange = { code = it }, label = { Text(stringResource(R.string.code)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = percentText, onValueChange = { percentText = it }, label = { Text(stringResource(R.string.percent)) }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = expiryText, onValueChange = { expiryText = it }, label = { Text(stringResource(R.string.expiry_date_yyyy_mm_dd)) }, modifier = Modifier.fillMaxWidth())
-                    message?.let { Text(it, color = MaterialTheme.colorScheme.primary) }
-                    Button(onClick = {
-                        val percent = percentText.toIntOrNull()
-                        val expiry = runCatching { LocalDate.parse(expiryText.trim()) }.getOrNull()
-                        if (code.isBlank() || percent == null || percent !in 1..100 || expiry == null) {
-                            message = invalidDiscountError
+            AppCard {
+                Text(
+                    text = stringResource(R.string.create_discount_code),
+                    style = MaterialTheme.typography.titleMedium
+                )
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { Text(stringResource(R.string.code)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = percentText,
+                    onValueChange = { percentText = it },
+                    label = { Text(stringResource(R.string.percent)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = expiryText,
+                    onValueChange = { expiryText = it },
+                    label = { Text(stringResource(R.string.expiry_date_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true
+                )
+                feedbackRes?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (it == R.string.discount_code_created) {
+                            MaterialTheme.colorScheme.primary
                         } else {
-                            FakeRepository.addDiscountCode(code, percent, expiry)
-                            code = ""; percentText = ""; expiryText = ""
-                            message = discountCreated
+                            MaterialTheme.colorScheme.error
                         }
-                    }) { Text(stringResource(R.string.create_code)) }
+                    )
+                }
+                Button(
+                    onClick = {
+                        val percent = percentText.fromPersianDigits().trim().toIntOrNull()
+                        val expiry = DateInput.parse(expiryText)
+                        when {
+                            code.isBlank() || percent == null || percent !in 1..100 || expiry == null ->
+                                feedbackRes = R.string.invalid_discount_error
+                            onCreateDiscount(code.trim(), percent, expiry) -> {
+                                feedbackRes = R.string.discount_code_created
+                                code = ""
+                                percentText = ""
+                                expiryText = ""
+                            }
+                            else -> feedbackRes = R.string.discount_code_exists
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.create_code))
                 }
             }
         }
 
-        item { Text(stringResource(R.string.discount_codes), style = MaterialTheme.typography.titleLarge) }
-        items(FakeRepository.discountCodes, key = { it.code }) { discount ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(stringResource(R.string.discount_code_item, discount.code, discount.percent), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.expiry_date_label, discount.expiryDate.toString()))
+        item {
+            SectionHeader(title = stringResource(R.string.discount_codes))
+        }
+
+        items(discounts, key = { it.code }) { discount ->
+            AppCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = discount.code,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.expiry_date_label,
+                                jalaliLabel(discount.expiryDate)
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Pill(
+                        text = stringResource(
+                            R.string.percent_off,
+                            discount.percent.toString().toPersianDigits()
+                        ),
+                        container = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(16.dp)) }
     }
+}
+
+private fun adminStatusAccent(status: OrderStatus): Pair<Color, Color> = when (status) {
+    OrderStatus.PENDING -> JoyfulColors.amberContainer to JoyfulColors.amberInk
+    OrderStatus.PROCESSING -> JoyfulColors.skyContainer to JoyfulColors.skyInk
+    OrderStatus.SHIPPED -> JoyfulColors.lavenderContainer to JoyfulColors.lavenderInk
+    OrderStatus.DELIVERED -> JoyfulColors.mintContainer to JoyfulColors.mintInk
 }

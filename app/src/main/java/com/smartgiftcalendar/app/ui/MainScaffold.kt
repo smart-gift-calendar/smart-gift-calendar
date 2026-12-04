@@ -22,13 +22,16 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -36,23 +39,33 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.smartgiftcalendar.app.R
+import com.smartgiftcalendar.app.appContainer
 import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
+import com.smartgiftcalendar.app.ui.admin.AdminViewModel
+import com.smartgiftcalendar.app.ui.calendar.CalendarViewModel
+import com.smartgiftcalendar.app.ui.company.CompanyViewModel
+import com.smartgiftcalendar.app.ui.dashboard.DashboardViewModel
+import com.smartgiftcalendar.app.ui.invite.InviteViewModel
 import com.smartgiftcalendar.app.ui.screens.AdminScreen
 import com.smartgiftcalendar.app.ui.screens.CalendarScreen
 import com.smartgiftcalendar.app.ui.screens.CompanyScreen
 import com.smartgiftcalendar.app.ui.screens.DashboardScreen
 import com.smartgiftcalendar.app.ui.screens.InviteScreen
 import com.smartgiftcalendar.app.ui.screens.ShopScreen
-import com.smartgiftcalendar.app.ui.theme.SemanticColors
+import com.smartgiftcalendar.app.ui.shop.ShopViewModel
 import com.smartgiftcalendar.app.ui.theme.Spacing
 
 /**
- * Signed-in shell: top bar with the current screen title and account menu, bottom tabs per role.
- * Login and sign-up live outside this scaffold, so both bars are hidden there.
+ * Signed-in shell: top bar with the screen and panel name, bottom tabs per role, and one
+ * ViewModel per destination. Login and sign-up live outside this scaffold.
  */
 @Composable
 fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
+    val container = LocalContext.current.appContainer
+    val factory = remember(container, user.role) {
+        AppViewModelFactory(container.appRepository, user.role)
+    }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route ?: AppDestinations.dashboard.route
@@ -69,22 +82,69 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(AppDestinations.dashboard.route) {
+                val viewModel: DashboardViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsState()
                 DashboardScreen(
                     user = user,
+                    uiState = uiState,
                     onNavigate = { route -> navController.navigateToTab(route, user.role) },
                     onLogout = onLogout
                 )
             }
-            composable(AppDestinations.calendar.route) { CalendarScreen() }
-            composable(AppDestinations.shop.route) { ShopScreen() }
-            composable(AppDestinations.invite.route) { InviteScreen() }
+            composable(AppDestinations.calendar.route) {
+                val viewModel: CalendarViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsState()
+                CalendarScreen(
+                    uiState = uiState,
+                    onAddBirthday = viewModel::addBirthday
+                )
+            }
+            composable(AppDestinations.shop.route) {
+                val viewModel: ShopViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsState()
+                ShopScreen(
+                    user = user,
+                    uiState = uiState,
+                    onPlaceOrder = viewModel::placeOrder
+                )
+            }
+            composable(AppDestinations.invite.route) {
+                val viewModel: InviteViewModel = viewModel(factory = factory)
+                val uiState by viewModel.uiState.collectAsState()
+                InviteScreen(
+                    uiState = uiState,
+                    onRegisterFriend = viewModel::registerFriend
+                )
+            }
 
             // Guards are kept here as well, so a wrong role landing on these routes sees a refusal.
             composable(AppDestinations.admin.route) {
-                if (user.role.canAccessAdminPanel()) AdminScreen() else AccessDenied()
+                if (user.role.canAccessAdminPanel()) {
+                    val viewModel: AdminViewModel = viewModel(factory = factory)
+                    val uiState by viewModel.uiState.collectAsState()
+                    AdminScreen(
+                        uiState = uiState,
+                        onUpdateStatus = viewModel::updateStatus,
+                        onSaveGift = viewModel::saveGift,
+                        onDeleteGift = viewModel::deleteGift,
+                        onCreateDiscount = viewModel::createDiscount
+                    )
+                } else {
+                    AccessDenied()
+                }
             }
             composable(AppDestinations.company.route) {
-                if (user.role.canAccessCompanyPanel()) CompanyScreen() else AccessDenied()
+                if (user.role.canAccessCompanyPanel()) {
+                    val viewModel: CompanyViewModel = viewModel(factory = factory)
+                    val uiState by viewModel.uiState.collectAsState()
+                    CompanyScreen(
+                        uiState = uiState,
+                        onAddEvent = viewModel::addEvent,
+                        onPlaceOrder = viewModel::placeOrder
+                    )
+                } else {
+                    AccessDenied()
+                }
             }
         }
     }
@@ -121,7 +181,19 @@ fun MainScaffoldShell(
         containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             TopAppBar(
-                title = { Text(screenTitle(selectedRoute)) },
+                title = {
+                    Column {
+                        Text(
+                            text = screenTitle(selectedRoute),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            text = stringResource(user.role.panelTitleRes),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 actions = { AccountMenu(user = user, onLogout = onLogout) },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -172,7 +244,7 @@ private fun MainNavigationBar(
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = MaterialTheme.colorScheme.primary,
                     selectedTextColor = MaterialTheme.colorScheme.primary,
-                    indicatorColor = SemanticColors.roseContainer,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )

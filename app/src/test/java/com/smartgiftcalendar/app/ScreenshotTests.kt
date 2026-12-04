@@ -40,6 +40,10 @@ class ScreenshotTests {
         }
     }
 
+    private val user = SessionUser(1, "سارا محمدی", UserRole.USER)
+    private val admin = SessionUser(2, "امیر رضایی", UserRole.ADMIN)
+    private val company = SessionUser(3, "شرکت آفتاب", UserRole.COMPANY)
+
     @Test
     fun loginScreen() {
         snapshot {
@@ -48,7 +52,8 @@ class ScreenshotTests {
                 onEmailChange = {},
                 onPasswordChange = {},
                 onLogin = {},
-                onNavigateToSignUp = {}
+                onNavigateToSignUp = {},
+                onDemoSelected = { _, _ -> }
             )
         }
     }
@@ -64,7 +69,8 @@ class ScreenshotTests {
                 onEmailChange = {},
                 onPasswordChange = {},
                 onLogin = {},
-                onNavigateToSignUp = {}
+                onNavigateToSignUp = {},
+                onDemoSelected = { _, _ -> }
             )
         }
     }
@@ -73,7 +79,7 @@ class ScreenshotTests {
     fun signUpScreen() {
         snapshot {
             SignUpScreen(
-                uiState = SignUpUiState(name = "Alex User", email = "alex@smartgift.app"),
+                uiState = SignUpUiState(name = "سارا محمدی", email = "sara@smartgift.app"),
                 onNameChange = {},
                 onEmailChange = {},
                 onPasswordChange = {},
@@ -88,7 +94,8 @@ class ScreenshotTests {
     fun dashboardUser() {
         snapshot {
             DashboardScreen(
-                user = SessionUser(1, "Alex User", UserRole.USER),
+                user = user,
+                uiState = ScreenshotFixtures.dashboard(UserRole.USER),
                 onNavigate = {},
                 onLogout = {}
             )
@@ -99,7 +106,8 @@ class ScreenshotTests {
     fun dashboardAdmin() {
         snapshot {
             DashboardScreen(
-                user = SessionUser(2, "Sam Admin", UserRole.ADMIN),
+                user = admin,
+                uiState = ScreenshotFixtures.dashboard(UserRole.ADMIN),
                 onNavigate = {},
                 onLogout = {}
             )
@@ -110,7 +118,8 @@ class ScreenshotTests {
     fun dashboardCompany() {
         snapshot {
             DashboardScreen(
-                user = SessionUser(3, "Casey Company", UserRole.COMPANY),
+                user = company,
+                uiState = ScreenshotFixtures.dashboard(UserRole.COMPANY),
                 onNavigate = {},
                 onLogout = {}
             )
@@ -129,6 +138,7 @@ class ScreenshotTests {
                 Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
                     DashboardScreen(
                         user = user,
+                        uiState = ScreenshotFixtures.dashboard(user.role),
                         onNavigate = {},
                         onLogout = {}
                     )
@@ -139,41 +149,71 @@ class ScreenshotTests {
 
     @Test
     fun mainScaffoldUser() {
-        scaffoldSnapshot(SessionUser(1, "Alex User", UserRole.USER))
+        scaffoldSnapshot(user)
     }
 
     @Test
     fun mainScaffoldAdmin() {
-        scaffoldSnapshot(SessionUser(2, "Sam Admin", UserRole.ADMIN))
+        scaffoldSnapshot(admin)
     }
 
     @Test
     fun mainScaffoldCompany() {
-        scaffoldSnapshot(SessionUser(3, "Casey Company", UserRole.COMPANY))
+        scaffoldSnapshot(company)
     }
 
     @Test
     fun calendarScreen() {
-        snapshot { CalendarScreen() }
+        snapshot {
+            CalendarScreen(
+                uiState = ScreenshotFixtures.calendar,
+                onAddBirthday = { _, _, _, _ -> }
+            )
+        }
     }
 
     @Test
     fun inviteScreen() {
-        snapshot { InviteScreen() }
+        snapshot {
+            InviteScreen(
+                uiState = ScreenshotFixtures.invite,
+                onRegisterFriend = { _, _, _ -> true }
+            )
+        }
     }
 
     @Test
     fun shopScreen() {
-        snapshot { ShopScreen() }
+        snapshot {
+            ShopScreen(
+                user = user,
+                uiState = ScreenshotFixtures.shop,
+                onPlaceOrder = { _, _, _, _ -> null }
+            )
+        }
     }
 
     @Test
     fun adminScreen() {
-        snapshot { AdminScreen() }
+        snapshot {
+            AdminScreen(
+                uiState = ScreenshotFixtures.admin,
+                onUpdateStatus = { _, _ -> },
+                onSaveGift = { _, _, _, _ -> },
+                onDeleteGift = {},
+                onCreateDiscount = { _, _, _ -> true }
+            )
+        }
     }
 
     @Test
     fun companyScreen() {
-        snapshot { CompanyScreen() }
+        snapshot {
+            CompanyScreen(
+                uiState = ScreenshotFixtures.company,
+                onAddEvent = { _, _, _, _ -> },
+                onPlaceOrder = { _, _, _ -> null }
+            )
+        }
     }
 }

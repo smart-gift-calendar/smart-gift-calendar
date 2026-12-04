@@ -4,7 +4,11 @@ on:
   push:
     branches:
       - main
+      - ui-refresh
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -26,13 +30,17 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace --console=plain 2>&1 | tee ci-assemble.log
 
       # verifyPaparazziDebug runs the whole testDebugUnitTest task with snapshot comparison,
       # so the pure unit tests run here too.
       - name: Run unit tests and verify screenshots
         id: tests
-        run: gradle verifyPaparazziDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle verifyPaparazziDebug --stacktrace --console=plain 2>&1 | tee ci-tests.log
 
       # Paparazzi writes a diff image per changed snapshot here, so a failure can be inspected.
       - name: Upload screenshot diffs
@@ -55,3 +63,26 @@ jobs:
         with:
           name: app-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      # Temporary while the UI is rebuilt: Actions logs need a token, so the failing run commits
+      # only the compiler and test error lines to the branch for inspection.
+      - name: Publish failing output
+        if: failure()
+        run: |
+          {
+            grep -hE "^e: |error:|FAILED|What went wrong|Execution failed|Caused by|There were failing tests" \
+              ci-assemble.log ci-tests.log 2>/dev/null || true
+          } > ci-errors.txt
+          if [ ! -s ci-errors.txt ]; then
+            echo "No compiler output to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ci-errors.txt
+          if git diff --cached --quiet; then
+            echo "Build output is unchanged."
+            exit 0
+          fi
+          git commit -m "ci: capture the failing build output"
+          git push

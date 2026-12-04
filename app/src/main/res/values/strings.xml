@@ -45,7 +45,7 @@
     <string name="shop_desc">مرور هدیه‌ها و ثبت سفارش</string>
     <string name="admin_panel">پنل مدیریت</string>
     <string name="admin_panel_desc">مدیریت سفارش‌ها، هدیه‌ها و کدهای تخفیف</string>
-    <string name="company_panel">پنل شرکت</string>
+    <string name="company_panel">پنل سازمان</string>
     <string name="company_panel_desc">مدیریت رویدادهای کارکنان و سفارش‌های شرکتی</string>
     <string name="logout">خروج</string>
     <string name="account_menu">منوی حساب کاربری</string>
@@ -63,7 +63,7 @@
     <string name="date_yyyy_mm_dd">تاریخ (YYYY-MM-DD)</string>
     <string name="note">یادداشت</string>
     <string name="name_required">نام الزامی است.</string>
-    <string name="date_format_error">فرمت تاریخ باید YYYY-MM-DD باشد.</string>
+    <string name="date_format_error">تاریخ را به شکل ۱۴۰۵/۰۹/۱۲ یا 2026-12-03 وارد کنید.</string>
     <string name="save_birthday">ذخیره تولد</string>
     <string name="date_label">تاریخ: %1$s</string>
     <string name="today_reminder">امروز! یادآوری در روز تولد ارسال شد.</string>
@@ -97,14 +97,14 @@
     <!-- Shop -->
     <string name="gift_shop">فروشگاه هدیه</string>
     <string name="gift_shop_desc">هدیه را انتخاب کنید، قیمت را برآورد کنید و سفارش ثبت کنید.</string>
-    <string name="invite_discount_available">تخفیف دعوت فعال: %1$s (%2$d٪ تخفیف)</string>
+    <string name="invite_discount_available">تخفیف دعوت فعال: %1$s (%2$s٪ تخفیف)</string>
     <string name="order_details">جزئیات سفارش</string>
     <string name="your_name">نام شما</string>
     <string name="recipient">گیرنده</string>
     <string name="discount_code">کد تخفیف</string>
     <string name="price_estimate">برآورد قیمت</string>
     <string name="subtotal">جمع جزء: %1$s</string>
-    <string name="discount">تخفیف: %1$d٪ (-%2$s)</string>
+    <string name="discount">تخفیف: %1$s٪ (-%2$s)</string>
     <string name="total">جمع کل: %1$s</string>
     <string name="select_gift_error">یک هدیه انتخاب کنید.</string>
     <string name="enter_name_recipient_error">نام خود و گیرنده را وارد کنید.</string>
@@ -141,11 +141,11 @@
     <string name="invalid_discount_error">کد، درصد (۱ تا ۱۰۰) و تاریخ انقضای معتبر وارد کنید.</string>
     <string name="discount_code_created">کد تخفیف ایجاد شد.</string>
     <string name="create_code">ایجاد کد</string>
-    <string name="discount_code_item">%1$s — %2$d٪</string>
+    <string name="discount_code_item">%1$s — %2$s٪</string>
     <string name="expiry_date_label">تاریخ انقضا: %1$s</string>
 
     <!-- Company -->
-    <string name="company_panel_title">پنل شرکت</string>
+    <string name="company_panel_title">پنل سازمان</string>
     <string name="company_panel_subtitle">مدیریت تولدها/سالگردهای کارکنان و سفارش هدیه.</string>
     <string name="add_employee_event">افزودن رویداد کارمند</string>
     <string name="company_name">نام شرکت</string>
@@ -165,10 +165,12 @@
     <!-- Event types -->
     <string name="event_birthday">تولد</string>
     <string name="event_anniversary">سالگرد</string>
+    <string name="event_other">سایر مناسبت‌ها</string>
 
     <!-- Order status -->
     <string name="status_pending">در انتظار</string>
     <string name="status_processing">در حال پردازش</string>
+    <string name="status_shipped">ارسال شده</string>
     <string name="status_delivered">تحویل شده</string>
 
     <!-- Notifications -->
@@ -177,4 +179,54 @@
     <string name="notification_title">تقویم هوشمند هدیه</string>
     <string name="reminder_today">امروز تولد %1$s است!</string>
     <string name="reminder_three_days">یادآوری: ۳ روز تا تولد %1$s باقی مانده است.</string>
+
+    <!-- Panels: the app has one home per role -->
+    <string name="panel_user_title">پنل کاربری</string>
+    <string name="panel_user_subtitle">تقویم مناسبت‌ها، دعوت دوستان و سفارش هدیه</string>
+    <string name="panel_admin_title">پنل مدیریت فروشگاه</string>
+    <string name="panel_admin_subtitle">مدیریت سفارش‌ها، هدیه‌ها و کدهای تخفیف</string>
+    <string name="panel_company_title">پنل سازمان</string>
+    <string name="panel_company_subtitle">ثبت مناسبت کارکنان و سفارش هدیه سازمانی</string>
+
+    <!-- Dashboard additions -->
+    <string name="dash_greeting">سلام، %1$s</string>
+    <string name="dash_today_date">%1$s · %2$s</string>
+    <string name="dash_next_event">رویداد بعدی کارمند</string>
+    <string name="dash_company_add_event">ثبت رویداد</string>
+    <string name="dash_admin_orders_action">مدیریت سفارش‌ها</string>
+    <string name="dash_admin_recent_orders">سفارش‌های اخیر</string>
+    <string name="dash_view_all">مشاهده همه</string>
+    <string name="dash_kpi_revenue">فروش تحویل‌شده</string>
+
+    <!-- Forms and actions -->
+    <string name="date_hint">تاریخ (۱۴۰۵/۰۹/۱۲ یا 2026-12-03)</string>
+    <string name="expiry_date_hint">تاریخ انقضا (۱۴۰۵/۱۲/۲۹ یا 2027-03-20)</string>
+    <string name="friend_birthday_hint">تولد دوست (۱۴۰۵/۰۹/۱۲ یا 2026-12-03)</string>
+    <string name="price_toman">قیمت (تومان)</string>
+    <string name="advance_order">انتقال به «%1$s»</string>
+    <string name="percent_off">%1$s٪ تخفیف</string>
+    <string name="discount_code_exists">این کد تخفیف قبلاً ساخته شده است.</string>
+
+    <!-- Demo accounts: one tap opens each of the three panels -->
+    <string name="login_demo_title">ورود سریع نمایشی</string>
+    <string name="login_demo_hint">یکی از سه پنل را انتخاب کنید تا اطلاعات ورود پر شود.</string>
+    <string name="demo_user">کاربر</string>
+    <string name="demo_admin">مدیر</string>
+    <string name="demo_company">سازمان</string>
+
+    <!-- Jalali month names, Farvardin first -->
+    <string-array name="jalali_months">
+        <item>فروردین</item>
+        <item>اردیبهشت</item>
+        <item>خرداد</item>
+        <item>تیر</item>
+        <item>مرداد</item>
+        <item>شهریور</item>
+        <item>مهر</item>
+        <item>آبان</item>
+        <item>آذر</item>
+        <item>دی</item>
+        <item>بهمن</item>
+        <item>اسفند</item>
+    </string-array>
 </resources>

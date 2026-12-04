@@ -18,7 +18,7 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { _ ->
-        ReminderNotifier.showDueReminders(this)
+        showDueReminders()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -27,7 +27,7 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            ReminderNotifier.showDueReminders(this)
+            showDueReminders()
         }
         setContent {
             // Apply RTL layout direction across the whole app.
@@ -37,5 +37,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun showDueReminders() {
+        ReminderNotifier.showDueReminders(
+            context = this,
+            birthdays = appContainer.appRepository.state.value.birthdays
+        )
     }
 }

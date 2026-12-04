@@ -1,71 +1,79 @@
-# Smart Gift Calendar
+# تقویم هوشمند هدیه
 
-Smart Gift Calendar is an Android app for keeping track of birthdays, setting reminders, and ordering gifts so you never miss an important occasion.
+اپلیکیشن اندروید فارسی برای ثبت مناسبت‌ها، یادآوری قبل از تولد و سفارش هدیه؛ همراه با پنل مدیریت فروشگاه و پنل سازمان. رابط کاربری کاملاً راست‌به‌چپ است، تاریخ‌ها به تقویم شمسی نمایش داده می‌شوند و قیمت‌ها به تومان هستند.
 
-## Features
+## سه پنل
 
-- **Birthday calendar**: Store and view birthdays and important dates in a clear calendar and list view.
-- **Reminders**: Get timely notifications before upcoming birthdays and events.
-- **Gift ordering**: Browse gift ideas and place gift orders directly from the app.
-- **Contact organization**: Keep gift preferences and notes for friends and family.
+| پنل | نقش | دسترسی |
+|---|---|---|
+| پنل کاربری | کاربر عادی | داشبورد، تقویم مناسبت‌ها، فروشگاه هدیه، لینک دعوت |
+| پنل مدیریت فروشگاه | مدیر فروشگاه | سفارش‌ها، مدیریت هدیه‌ها، کدهای تخفیف |
+| پنل سازمان | مدیر سازمان | ثبت مناسبت کارکنان، سفارش هدیه سازمانی |
 
-## Tech Stack
+### حساب‌های نمایشی
 
-- **Platform**: Android
-- **Language**: Kotlin (recommended)
-- **Build system**: Gradle
-- **Architecture**: MVVM or Clean Architecture (recommended)
+| نقش | ایمیل | رمز |
+|---|---|---|
+| کاربر عادی | `user@smartgift.app` | `1234` |
+| مدیر فروشگاه | `admin@smartgift.app` | `admin123` |
+| مدیر سازمان | `company@smartgift.app` | `1234` |
 
-## Getting Started
+صفحهٔ ورود سه دکمهٔ «کاربر / مدیر / سازمان» دارد که همین اطلاعات را پر می‌کند.
 
-### Prerequisites
+## امکانات
 
-- [Android Studio](https://developer.android.com/studio) (latest stable version recommended)
-- Android SDK with a supported API level installed
-- JDK compatible with your Android Gradle Plugin version
+- ثبت، مرور و مرتب‌سازی تولدها و مناسبت‌های خانواده و دوستان
+- نمایش تاریخ شمسی در کنار تاریخ میلادی و پذیرش هر دو قالب در فرم‌ها
+- یادآوری سه روز قبل و روز مناسبت با نوتیفیکیشن
+- لینک دعوت اختصاصی و ثبت تولد دوست از طریق کد دعوت
+- فروشگاه هدیه با قیمت تومانی، کد تخفیف و برآورد قیمت نهایی
+- پیگیری سفارش با چهار وضعیت: در انتظار، در حال پردازش، ارسال شده، تحویل شده
+- پنل مدیریت با تغییر وضعیت سفارش، افزودن/ویرایش/حذف هدیه و ساخت کد تخفیف
+- پنل سازمان با ثبت مناسبت کارمند و سفارش هدیه برای کارکنان
+- تم روشن و تیره، تایپوگرافی وزیرمتن و آیکون لانچر اختصاصی
 
-### Setup
+## معماری
 
-1. Clone the repository:
+اپ روی الگوی MVVM با جریان دادهٔ یک‌طرفه کار می‌کند:
 
-   ```bash
-   git clone <repository-url>
-   cd <repository-directory>
-   ```
-
-2. Open the project in Android Studio.
-
-3. Let Gradle sync complete and download dependencies.
-
-4. Configure any required local settings:
-   - Add a `local.properties` file if needed (Android Studio usually generates this).
-   - Add API keys or service configuration for reminder/gift-ordering integrations as required by the project.
-
-5. Run the app on an emulator or physical Android device.
-
-## Project Structure
-
-A typical structure for this app may include:
-
-```text
-app/
-  src/
-    main/
-      java/        # Application source code
-      res/         # Layouts, drawables, strings, and other resources
-      AndroidManifest.xml
-    test/          # Unit tests
-    androidTest/   # Instrumented tests
+```
+Compose Screen (stateless) ── events ──▶ ViewModel ──▶ AppRepository
+        ▲                                    │
+        └──────── StateFlow<UiState> ────────┘
 ```
 
-## Future Improvements
+- هر صفحه یک `ViewModel` دارد که وضعیت را از `AppRepository` می‌سازد.
+- `AppState` تغییرناپذیر است و هر عملیات یک نسخهٔ جدید منتشر می‌کند.
+- ورود و ثبت‌نام روی Room با رمز هش‌شده و نشست DataStore کار می‌کند.
+- `core` شامل تبدیل تقویم شمسی، ارقام فارسی و قالب تومان است و تست واحد دارد.
 
-- Cloud sync and backup
-- Shared family/group calendars
-- Gift recommendation personalization
-- In-app purchase and delivery tracking
-- Home screen widgets for upcoming birthdays
+جزئیات بیشتر در [docs/architecture.md](docs/architecture.md) و سند نیازمندی‌ها در [docs/requirements.md](docs/requirements.md).
 
-## License
+## ساخت و اجرا
 
-Add your license information here.
+1. پروژه را در Android Studio باز کنید.
+2. Gradle sync را کامل کنید.
+3. روی امولاتور یا دستگاه با اندروید ۸ (API 26) به بالا اجرا کنید.
+
+ساخت APK و اجرای تست‌ها در GitHub Actions انجام می‌شود:
+
+- `.github/workflows/build.yml` — ساخت APK دیباگ، تست واحد و مقایسهٔ اسکرین‌شات‌ها
+- `.github/workflows/record-screenshots.yml` — بازسازی baselineهای Paparazzi (دستی)
+
+## تست
+
+```bash
+gradle verifyPaparazziDebug
+```
+
+این دستور هم تست‌های واحد و هم مقایسهٔ تصاویر را اجرا می‌کند. تصاویر مرجع در `app/src/test/snapshots/images` نگهداری می‌شوند و با `ScreenshotFixtures` (تاریخ ثابت) رندر می‌شوند.
+
+## ساختار
+
+```
+app/src/main/java/com/smartgiftcalendar/app/
+├── core/          # تقویم شمسی، ارقام و پول
+├── data/          # مدل‌ها، مخزن، Room و احراز هویت
+├── notifications/ # یادآوری‌ها
+└── ui/            # تم، کامپوننت‌ها، ViewModelها و صفحه‌ها
+```

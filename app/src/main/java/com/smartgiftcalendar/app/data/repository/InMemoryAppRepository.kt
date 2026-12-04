@@ -1,0 +1,180 @@
+package com.smartgiftcalendar.app.data.repository
+
+import com.smartgiftcalendar.app.data.model.BirthdayEntry
+import com.smartgiftcalendar.app.data.model.BirthdayRelation
+import com.smartgiftcalendar.app.data.model.CompanyEvent
+import com.smartgiftcalendar.app.data.model.CompanyEventType
+import com.smartgiftcalendar.app.data.model.DiscountCode
+import com.smartgiftcalendar.app.data.model.Gift
+import com.smartgiftcalendar.app.data.model.InviteRegistration
+import com.smartgiftcalendar.app.data.model.Order
+import com.smartgiftcalendar.app.data.model.OrderStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import java.time.LocalDate
+
+/**
+ * Single source of truth for the demo build. Every mutation replaces the whole snapshot through
+ * [MutableStateFlow.update], so observers always see a consistent list of gifts, orders and codes.
+ */
+class InMemoryAppRepository(
+    initialState: AppState = DemoData.initialState()
+) : AppRepository {
+
+    private val mutableState = MutableStateFlow(initialState)
+
+    override val state: StateFlow<AppState> = mutableState.asStateFlow()
+
+    override fun addBirthday(
+        name: String,
+        relation: BirthdayRelation,
+        date: LocalDate,
+        note: String
+    ) {
+        val entry = BirthdayEntry(
+            name = name.trim(),
+            relation = relation,
+            date = date,
+            note = note.trim()
+        )
+        mutableState.update { it.copy(birthdays = it.birthdays + entry) }
+    }
+
+    override fun addCompanyEvent(
+        employeeName: String,
+        type: CompanyEventType,
+        date: LocalDate,
+        companyName: String
+    ) {
+        val event = CompanyEvent(
+            employeeName = employeeName.trim(),
+            type = type,
+            date = date,
+            companyName = companyName.trim()
+        )
+        mutableState.update { it.copy(companyEvents = it.companyEvents + event) }
+    }
+
+    override fun placeOrder(
+        customerName: String,
+        giftId: String,
+        recipientName: String,
+        discountCode: String
+    ): Order? {
+        val current = mutableState.value
+        val gift = current.gifts.firstOrNull { it.id == giftId } ?: return null
+        val discount = current.discountCodes.firstOrNull { code ->
+            code.isUsable() && code.code.equals(discountCode.trim(), ignoreCase = true)
+        }
+        val order = Order(
+            customerName = customerName.trim(),
+            gift = gift,
+            recipientName = recipientName.trim(),
+            discountPercent = discount?.percent ?: 0
+        )
+        mutableState.update { it.copy(orders = listOf(order) + it.orders) }
+        return order
+    }
+
+    override fun placeCompanyOrder(
+        companyName: String,
+        giftId: String,
+        recipientName: String
+    ): Order? {
+        val current = mutableState.value
+        val gift = current.gifts.firstOrNull { it.id == giftId } ?: return null
+        val order = Order(
+            customerName = companyName.trim(),
+            gift = gift,
+            recipientName = recipientName.trim()
+        )
+        mutableState.update { it.copy(orders = listOf(order) + it.orders) }
+        return order
+    }
+
+    override fun registerThroughInvite(
+        name: String,
+        inviteCode: String,
+        birthday: LocalDate
+    ): Boolean {
+        val current = mutableState.value
+        val normalized = inviteCode.trim().uppercase()
+        if (normalized.isEmpty() || normalized != current.profile.inviteCode.uppercase()) {
+            return false
+        }
+
+        val trimmedName = name.trim()
+        val entry = BirthdayEntry(
+            name = trimmedName,
+            relation = BirthdayRelation.FRIEND,
+            date = birthday
+        )
+        mutableState.update { state ->
+            state.copy(
+                birthdays = state.birthdays + entry,
+                inviteRegistrations = state.inviteRegistrations +
+                    InviteRegistration(trimmedName, normalized),
+                profile = state.profile.copy(hasInviteDiscount = true)
+            )
+        }
+        return true
+    }
+
+    override fun addGift(name: String, description: String, price: Long) {
+        val gift = Gift(name = name.trim(), description = description.trim(), price = price)
+        mutableState.update { it.copy(gifts = it.gifts + gift) }
+    }
+
+    override fun updateGift(id: String, name: String, description: String, price: Long) {
+        mutableState.update { state ->
+            state.copy(
+                gifts = state.gifts.map { gift ->
+                    if (gift.id == id) {
+                        gift.copy(
+                            name = name.trim(),
+                            description = description.trim(),
+                            price = price
+                        )
+                    } else {
+                        gift
+                    }
+                }
+            )
+        }
+    }
+
+    override fun deleteGift(id: String) {
+        mutableState.update { state ->
+            state.copy(gifts = state.gifts.filterNot { it.id == id })
+        }
+    }
+
+    override fun addDiscountCode(code: String, percent: Int, expiryDate: LocalDate): Boolean {
+        val normalized = code.trim().uppercase()
+        if (normalized.isEmpty() || percent !in 1..100) return false
+        if (mutableState.value.discountCodes.any { it.code.equals(normalized, ignoreCase = true) }) {
+            return false
+        }
+
+        val discount = DiscountCode(
+            code = normalized,
+            percent = percent,
+            createdBy = "مدیر",
+            expiryDate = expiryDate
+        )
+        mutableState.update { it.copy(discountCodes = it.discountCodes + discount) }
+        return true
+    }
+
+    override fun updateOrderStatus(orderId: String, status: OrderStatus) {
+        mutableState.update { state ->
+            state.copy(
+                orders = state.orders.map { order ->
+                    if (order.id == orderId) order.copy(status = status) else order
+                }
+            )
+        }
+    }
+}

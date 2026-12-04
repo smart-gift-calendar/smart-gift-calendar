@@ -124,43 +124,43 @@ object DatabaseSeeder {
     /** Six gifts for the shop catalogue, priced in toman. */
     private fun sampleGifts(): List<DemoGift> = listOf(
         DemoGift(
-            name = "Flower Bouquet",
-            description = "Fresh seasonal flowers, hand tied",
+            name = "دسته گل رز",
+            description = "گل تازه فصلی، دسته‌شده با روبان",
             price = 3_500_000,
             imageUrl = "",
             category = "flowers"
         ),
         DemoGift(
-            name = "Chocolate Box",
-            description = "Premium assorted chocolates",
+            name = "جعبه شکلات",
+            description = "شکلات‌های ممتاز با طعم‌های متنوع",
             price = 2_400_000,
             imageUrl = "",
             category = "sweets"
         ),
         DemoGift(
-            name = "Smart Watch",
-            description = "Fitness tracking and notifications",
+            name = "ساعت هوشمند",
+            description = "پیگیری فعالیت روزانه و اعلان‌ها",
             price = 12_000_000,
             imageUrl = "",
             category = "electronics"
         ),
         DemoGift(
-            name = "Book Gift Set",
-            description = "A bundle of bestselling novels",
+            name = "ست کتاب",
+            description = "مجموعه‌ای از رمان‌های پرفروش",
             price = 4_500_000,
             imageUrl = "",
             category = "books"
         ),
         DemoGift(
-            name = "Perfume Gift Set",
-            description = "Eau de parfum with a matching body lotion",
+            name = "ست عطر",
+            description = "ادوپرفیوم همراه با لوسیون هم‌خانواده",
             price = 6_800_000,
             imageUrl = "",
             category = "beauty"
         ),
         DemoGift(
-            name = "Gift Card",
-            description = "Let them choose their own gift",
+            name = "کارت هدیه",
+            description = "تا خودش هدیه دلخواهش را انتخاب کند",
             price = 5_000_000,
             imageUrl = "",
             category = "voucher"

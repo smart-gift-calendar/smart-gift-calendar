@@ -1,24 +1,27 @@
 package com.smartgiftcalendar.app.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Cake
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,127 +30,304 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.smartgiftcalendar.app.R
-import com.smartgiftcalendar.app.data.FakeRepository
+import com.smartgiftcalendar.app.core.DateInput
+import com.smartgiftcalendar.app.core.toPersianDigits
 import com.smartgiftcalendar.app.data.OccasionDates
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
+import com.smartgiftcalendar.app.ui.calendar.BirthdayUi
+import com.smartgiftcalendar.app.ui.calendar.CalendarUiState
+import com.smartgiftcalendar.app.ui.components.AppCard
+import com.smartgiftcalendar.app.ui.components.EmptyState
+import com.smartgiftcalendar.app.ui.components.Pill
+import com.smartgiftcalendar.app.ui.components.ScreenIntro
+import com.smartgiftcalendar.app.ui.components.SectionHeader
+import com.smartgiftcalendar.app.ui.components.jalaliDay
+import com.smartgiftcalendar.app.ui.components.jalaliLabel
+import com.smartgiftcalendar.app.ui.components.jalaliMonthName
+import com.smartgiftcalendar.app.ui.theme.JoyfulColors
+import com.smartgiftcalendar.app.ui.theme.Spacing
 import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Personal calendar. The form state is local (it is thrown away on navigation), while the list
+ * and the reminders come from [CalendarUiState] so the screen never touches the repository.
+ */
 @Composable
-fun CalendarScreen() {
-    var showAddForm by remember { mutableStateOf(false) }
+fun CalendarScreen(
+    uiState: CalendarUiState,
+    onAddBirthday: (name: String, relation: BirthdayRelation, date: LocalDate, note: String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var showForm by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var relation by remember { mutableStateOf(BirthdayRelation.FRIEND) }
-    var relationExpanded by remember { mutableStateOf(false) }
-    var formError by remember { mutableStateOf<String?>(null) }
-
-    val upcoming = FakeRepository.upcomingBirthdays()
-    val reminders = OccasionDates.remindersForToday(FakeRepository.birthdays) { it.date }
-    val nameRequired = stringResource(R.string.name_required)
-    val dateFormatError = stringResource(R.string.date_format_error)
+    var errorRes by remember { mutableStateOf<Int?>(null) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md)
     ) {
         item {
-            Text(stringResource(R.string.smart_calendar), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(R.string.upcoming_birthdays_reminders), style = MaterialTheme.typography.bodyMedium)
+            ScreenIntro(
+                title = stringResource(R.string.smart_calendar),
+                subtitle = stringResource(R.string.upcoming_birthdays_reminders)
+            )
         }
 
-        if (reminders.isNotEmpty()) {
+        if (uiState.reminders.isNotEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(stringResource(R.string.reminders), style = MaterialTheme.typography.titleMedium)
-                        reminders.forEach { (entry, days) ->
-                            val msg = if (days == 0L) stringResource(R.string.reminder_today, entry.name)
-                            else stringResource(R.string.reminder_three_days, entry.name)
-                            Text("• $msg")
+                AppCard(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Filled.NotificationsActive,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                        Spacer(modifier = Modifier.width(Spacing.sm))
+                        Text(
+                            text = stringResource(R.string.reminders),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                    uiState.reminders.forEach { reminder ->
+                        val text = if (reminder.daysUntil == 0L) {
+                            stringResource(R.string.reminder_today, reminder.name)
+                        } else {
+                            stringResource(R.string.reminder_three_days, reminder.name)
                         }
+                        Text(
+                            text = "• $text",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                     }
                 }
             }
         }
 
         item {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.upcoming_events), style = MaterialTheme.typography.titleLarge)
-                TextButton(onClick = { showAddForm = !showAddForm }) {
-                    Text(if (showAddForm) stringResource(R.string.close) else stringResource(R.string.add_birthday))
-                }
-            }
-        }
-
-        if (showAddForm) {
-            item {
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.register_birthday), style = MaterialTheme.typography.titleMedium)
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.name)) }, modifier = Modifier.fillMaxWidth())
-                        ExposedDropdownMenuBox(expanded = relationExpanded, onExpandedChange = { relationExpanded = !relationExpanded }) {
-                            OutlinedTextField(
-                                value = stringResource(relation.labelRes),
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text(stringResource(R.string.relation)) },
-                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = relationExpanded) },
-                                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
-                            )
-                            ExposedDropdownMenu(expanded = relationExpanded, onDismissRequest = { relationExpanded = false }) {
-                                BirthdayRelation.entries.forEach { option ->
-                                    DropdownMenuItem(
-                                        text = { Text(stringResource(option.labelRes)) },
-                                        onClick = { relation = option; relationExpanded = false }
-                                    )
-                                }
-                            }
-                        }
-                        OutlinedTextField(value = dateText, onValueChange = { dateText = it }, label = { Text(stringResource(R.string.date_yyyy_mm_dd)) }, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = note, onValueChange = { note = it }, label = { Text(stringResource(R.string.note)) }, modifier = Modifier.fillMaxWidth())
-                        formError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                        Button(onClick = {
-                            val parsedDate = runCatching { LocalDate.parse(dateText.trim()) }.getOrNull()
-                            when {
-                                name.isBlank() -> formError = nameRequired
-                                parsedDate == null -> formError = dateFormatError
-                                else -> {
-                                    FakeRepository.addBirthday(name.trim(), relation, parsedDate, note.trim())
-                                    name = ""; dateText = ""; note = ""; relation = BirthdayRelation.FRIEND
-                                    formError = null; showAddForm = false
-                                }
-                            }
-                        }) { Text(stringResource(R.string.save_birthday)) }
-                    }
-                }
-            }
-        }
-
-        items(upcoming, key = { it.id }) { entry ->
-            val days = OccasionDates.daysUntil(entry.date)
-            val next = OccasionDates.nextOccurrence(entry.date)
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("${entry.name} — ${stringResource(entry.relation.labelRes)}", style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.date_label, next.toString()))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionHeader(
+                    title = stringResource(R.string.upcoming_events),
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = { showForm = !showForm }) {
                     Text(
-                        when (days) {
-                            0L -> stringResource(R.string.today_reminder)
-                            3L -> stringResource(R.string.in_three_days_reminder)
-                            else -> stringResource(R.string.in_days, days.toInt())
+                        text = if (showForm) {
+                            stringResource(R.string.close)
+                        } else {
+                            stringResource(R.string.add_birthday)
                         }
                     )
-                    if (entry.note.isNotBlank()) Text(stringResource(R.string.note_label, entry.note))
                 }
             }
         }
 
-        item { Spacer(modifier = Modifier.height(16.dp)) }
+        if (showForm) {
+            item {
+                AddBirthdayForm(
+                    name = name,
+                    onNameChange = { name = it },
+                    relation = relation,
+                    onRelationChange = { relation = it },
+                    dateText = dateText,
+                    onDateChange = { dateText = it },
+                    note = note,
+                    onNoteChange = { note = it },
+                    errorRes = errorRes,
+                    onSave = {
+                        val date = DateInput.parse(dateText)
+                        when {
+                            name.isBlank() -> errorRes = R.string.name_required
+                            date == null -> errorRes = R.string.date_format_error
+                            else -> {
+                                onAddBirthday(name.trim(), relation, date, note.trim())
+                                name = ""
+                                dateText = ""
+                                note = ""
+                                relation = BirthdayRelation.FRIEND
+                                errorRes = null
+                                showForm = false
+                            }
+                        }
+                    }
+                )
+            }
+        }
+
+        if (uiState.upcoming.isEmpty()) {
+            item {
+                EmptyState(
+                    icon = Icons.Filled.Cake,
+                    title = stringResource(R.string.dash_no_occasions_title),
+                    body = stringResource(R.string.dash_no_occasions_hint)
+                )
+            }
+        } else {
+            items(uiState.upcoming, key = { it.id }) { entry ->
+                BirthdayRow(entry = entry, today = uiState.today)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddBirthdayForm(
+    name: String,
+    onNameChange: (String) -> Unit,
+    relation: BirthdayRelation,
+    onRelationChange: (BirthdayRelation) -> Unit,
+    dateText: String,
+    onDateChange: (String) -> Unit,
+    note: String,
+    onNoteChange: (String) -> Unit,
+    errorRes: Int?,
+    onSave: () -> Unit
+) {
+    AppCard {
+        Text(
+            text = stringResource(R.string.register_birthday),
+            style = MaterialTheme.typography.titleMedium
+        )
+        OutlinedTextField(
+            value = name,
+            onValueChange = onNameChange,
+            label = { Text(stringResource(R.string.name)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        Text(
+            text = stringResource(R.string.relation),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            BirthdayRelation.entries.forEach { option ->
+                ChoiceChip(
+                    text = stringResource(option.labelRes),
+                    selected = relation == option,
+                    onClick = { onRelationChange(option) }
+                )
+            }
+        }
+        OutlinedTextField(
+            value = dateText,
+            onValueChange = onDateChange,
+            label = { Text(stringResource(R.string.date_hint)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true
+        )
+        OutlinedTextField(
+            value = note,
+            onValueChange = onNoteChange,
+            label = { Text(stringResource(R.string.note)) },
+            modifier = Modifier.fillMaxWidth()
+        )
+        errorRes?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+        Button(onClick = onSave, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.save_birthday))
+        }
+    }
+}
+
+@Composable
+private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun BirthdayRow(entry: BirthdayUi, today: LocalDate) {
+    val days = OccasionDates.daysUntil(entry.date, today)
+    val badge = when {
+        days == 0L -> JoyfulColors.roseContainer to JoyfulColors.roseInk
+        days <= 3L -> JoyfulColors.amberContainer to JoyfulColors.amberInk
+        else -> JoyfulColors.mintContainer to JoyfulColors.mintInk
+    }
+
+    AppCard(contentPadding = androidx.compose.foundation.layout.PaddingValues(Spacing.md)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(
+                modifier = Modifier
+                    .size(50.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = jalaliDay(entry.date),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                Text(
+                    text = jalaliMonthName(entry.date),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1
+                )
+            }
+            Spacer(modifier = Modifier.width(Spacing.sm))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = entry.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = jalaliLabel(entry.date),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Pill(
+                text = if (days == 0L) {
+                    stringResource(R.string.dash_today)
+                } else {
+                    stringResource(R.string.dash_days_away, days.toPersianDigits())
+                },
+                container = badge.first,
+                contentColor = badge.second
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Pill(
+                text = stringResource(entry.relation.labelRes),
+                container = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            if (entry.note.isNotBlank()) {
+                Text(
+                    text = entry.note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }

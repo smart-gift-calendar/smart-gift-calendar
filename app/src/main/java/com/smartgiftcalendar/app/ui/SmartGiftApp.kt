@@ -48,7 +48,11 @@ private fun SignedOutApp(factory: ViewModelProvider.Factory) {
                 onEmailChange = loginViewModel::onEmailChange,
                 onPasswordChange = loginViewModel::onPasswordChange,
                 onLogin = loginViewModel::submit,
-                onNavigateToSignUp = { navController.navigate("signup") }
+                onNavigateToSignUp = { navController.navigate("signup") },
+                onDemoSelected = { email, password ->
+                    loginViewModel.onEmailChange(email)
+                    loginViewModel.onPasswordChange(password)
+                }
             )
         }
         composable("signup") {

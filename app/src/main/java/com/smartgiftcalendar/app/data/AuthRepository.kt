@@ -7,11 +7,30 @@ import com.smartgiftcalendar.app.data.local.entity.User
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-// Roles stored in the users table; each one decides which panel the user can open.
-enum class UserRole(val labelRes: Int) {
-    USER(R.string.role_user),
-    ADMIN(R.string.role_admin),
-    COMPANY(R.string.role_company);
+/**
+ * Roles stored in the users table. Each one owns a separate panel with its own tabs, dashboard
+ * content and permissions.
+ */
+enum class UserRole(
+    val labelRes: Int,
+    val panelTitleRes: Int,
+    val panelSubtitleRes: Int
+) {
+    USER(
+        labelRes = R.string.role_user,
+        panelTitleRes = R.string.panel_user_title,
+        panelSubtitleRes = R.string.panel_user_subtitle
+    ),
+    ADMIN(
+        labelRes = R.string.role_admin,
+        panelTitleRes = R.string.panel_admin_title,
+        panelSubtitleRes = R.string.panel_admin_subtitle
+    ),
+    COMPANY(
+        labelRes = R.string.role_company,
+        panelTitleRes = R.string.panel_company_title,
+        panelSubtitleRes = R.string.panel_company_subtitle
+    );
 
     fun canAccessAdminPanel(): Boolean = this == ADMIN
 
@@ -72,7 +91,7 @@ class AuthRepository(
         if (user == null || !PasswordHasher.verify(password, user.salt, user.passwordHash)) {
             return LoginResult.Failure(LoginError.WRONG_CREDENTIALS)
         }
-        startSession(user.id, user.role, user.name)
+        startSession(user.id, user.role)
         return LoginResult.Success
     }
 
@@ -100,7 +119,7 @@ class AuthRepository(
         if (userId <= 0) {
             return SignUpResult.Failure(SignUpError.DUPLICATE_EMAIL)
         }
-        startSession(userId, ROLE_USER, newUser.name)
+        startSession(userId, ROLE_USER)
         return SignUpResult.Success
     }
 
@@ -109,10 +128,8 @@ class AuthRepository(
         sessionStore.clear()
     }
 
-    private suspend fun startSession(userId: Long, role: String, name: String) {
+    private suspend fun startSession(userId: Long, role: String) {
         sessionStore.save(userId, role)
-        // Keep the demo profile in sync so the shop greets the signed-in user.
-        FakeRepository.currentUser.value = FakeRepository.currentUser.value.copy(name = name)
     }
 
     private fun String.toUserRole(): UserRole = when (lowercase()) {
