@@ -69,7 +69,7 @@ class PerUserDataIsolationTest {
         assertEquals("Account B", repositoryB.state.value.profile.name)
 
         val reloaded = newFactory()
-        val repositoryAAgain = repositoryFor(reloaded, accountA)
+        val repositoryAAgain = repositoryFor(accountA, reloaded)
         assertTrue(repositoryAAgain.state.value.birthdays.any { it.name == "سارا" })
         assertEquals("Account A", repositoryAAgain.state.value.profile.name)
     }
@@ -96,7 +96,7 @@ class PerUserDataIsolationTest {
 
         // Switching back to the customer in the same process refreshes the cached snapshot, so the
         // owner sees the admin's status change without an app restart.
-        val customerAgainInProcess = repositoryFor(factory, customer)
+        val customerAgainInProcess = repositoryFor(customer, factory)
         assertEquals(
             OrderStatus.DELIVERED,
             customerAgainInProcess.state.value.orders
@@ -106,7 +106,7 @@ class PerUserDataIsolationTest {
 
         // A fresh factory behaves like the next app launch and reads the admin's update.
         val reloaded = newFactory()
-        val customerAgain = repositoryFor(reloaded, customer)
+        val customerAgain = repositoryFor(customer, reloaded)
         assertEquals(
             OrderStatus.DELIVERED,
             customerAgain.state.value.orders.single { it.customerName == "Customer" }.status
@@ -134,7 +134,7 @@ class PerUserDataIsolationTest {
         assertTrue(userRepository.state.value.orders.isEmpty())
 
         val reloaded = newFactory()
-        val companyAgain = repositoryFor(reloaded, company)
+        val companyAgain = repositoryFor(company, reloaded)
         assertEquals(
             "نازنین رضایی",
             companyAgain.state.value.companyEvents.single().employeeName
@@ -171,8 +171,8 @@ class PerUserDataIsolationTest {
 
         // A new factory (process restart) restores the same per-account rows from Room.
         val reloaded = newFactory()
-        val repositoryAAgain = repositoryFor(reloaded, accountA)
-        val repositoryBAgain = repositoryFor(reloaded, accountB)
+        val repositoryAAgain = repositoryFor(accountA, reloaded)
+        val repositoryBAgain = repositoryFor(accountB, reloaded)
 
         assertTrue(repositoryAAgain.state.value.birthdays.any { it.name == "سارا" })
         assertFalse(repositoryAAgain.state.value.birthdays.any { it.name == "علی" })
@@ -190,8 +190,8 @@ class PerUserDataIsolationTest {
     )
 
     private suspend fun repositoryFor(
-        factory: AppRepositoryFactory = this.factory,
-        user: SessionUser
+        user: SessionUser,
+        factory: AppRepositoryFactory = this.factory
     ): AppRepository {
         val repository = factory.forUser(user)
         repository.isRestored.first { it }
