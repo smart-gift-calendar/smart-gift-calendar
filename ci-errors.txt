@@ -1,0 +1,22 @@
+ScreenshotTests > loginScreenError FAILED
+ScreenshotTests > signUpScreen FAILED
+ScreenshotTests > shopScreen FAILED
+ScreenshotTests > dashboardCompany FAILED
+ScreenshotTests > dashboardUser FAILED
+ScreenshotTests > adminScreen FAILED
+ScreenshotTests > mainScaffoldAdmin FAILED
+ScreenshotTests > dashboardAdmin FAILED
+ScreenshotTests > mainScaffoldCompany FAILED
+ScreenshotTests > mainScaffoldUser FAILED
+ScreenshotTests > inviteScreen FAILED
+ScreenshotTests > calendarScreen FAILED
+ScreenshotTests > companyScreen FAILED
+ScreenshotTests > loginScreen FAILED
+AppRepositoryTest > validCodeReducesTheOrderTotal FAILED
+> Task :app:testDebugUnitTest FAILED
+* What went wrong:
+Execution failed for task ':app:testDebugUnitTest'.
+> There were failing tests. See the report at: file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/reports/tests/testDebugUnitTest/index.html
+org.gradle.api.tasks.TaskExecutionException: Execution failed for task ':app:testDebugUnitTest'.
+Caused by: org.gradle.api.internal.exceptions.MarkedVerificationException: There were failing tests. See the report at: file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/reports/tests/testDebugUnitTest/index.html
+BUILD FAILED in 16s
