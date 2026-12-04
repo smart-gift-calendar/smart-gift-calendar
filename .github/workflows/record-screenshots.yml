@@ -7,10 +7,6 @@ on:
         description: Why the new baselines are accepted
         required: false
         default: accept the new screenshots
-  # Temporary: record the refreshed baselines for the redesign branch.
-  push:
-    branches:
-      - ui-refresh
 
 permissions:
   contents: write
@@ -45,7 +41,7 @@ jobs:
       # Only reached when the verification above passed, so a baseline that does not verify is never committed.
       - name: Commit and push baselines
         env:
-          REASON: ${{ inputs.reason || 'polish the redesigned screens' }}
+          REASON: ${{ inputs.reason }}
         run: |
           if [ -z "$(git status --porcelain app/src/test/snapshots)" ]; then
             echo "Baselines already match the current UI; nothing to commit."
