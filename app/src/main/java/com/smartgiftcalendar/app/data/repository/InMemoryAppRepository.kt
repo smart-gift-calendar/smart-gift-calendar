@@ -26,7 +26,10 @@ import java.time.LocalDate
  * [MutableStateFlow.update], so observers always see a consistent list of gifts, orders and codes.
  */
 class InMemoryAppRepository(
-    initialState: AppState = DemoData.initialState(),
+    private val initialState: AppState = DemoData.initialState(),
+    // Restored by "reset demo data". Account repositories pass their own starting state so a
+    // reset never copies another account's personal data into the signed-in one.
+    private val resetState: AppState? = null,
     // Injected so tests and reminders can reason about a fixed day instead of the wall clock.
     private val currentDate: () -> LocalDate = { LocalDate.now() },
     // Null keeps the repository purely in memory for tests and screenshot fixtures.
@@ -54,6 +57,26 @@ class InMemoryAppRepository(
                 }
                 restored.value = true
             }
+        }
+    }
+
+    /**
+     * Reloads the saved panels after another account has changed shared data.
+     *
+     * The cached snapshot is kept when a local edit happened while the reload was running, so a
+     * refresh never overwrites a change the user just made. Callers that must act on the reloaded
+     * data can wait for [isRestored] again.
+     */
+    fun refresh() {
+        val stateStore = store ?: return
+        val commitsAtStart = synchronized(commitLock) { commits }
+        restored.value = false
+        scope.launch {
+            val saved = runCatching { stateStore.load() }.getOrNull()
+            synchronized(commitLock) {
+                if (saved != null && commits == commitsAtStart) mutableState.value = saved
+            }
+            restored.value = true
         }
     }
 
@@ -246,7 +269,7 @@ class InMemoryAppRepository(
     }
 
     override fun resetDemoData() {
-        commit { DemoData.initialState(currentDate()) }
+        commit { resetState ?: DemoData.initialState(currentDate()) }
     }
 
     /** Publishes the new snapshot and writes it through, so the next launch restores it. */

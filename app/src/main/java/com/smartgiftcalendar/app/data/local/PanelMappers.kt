@@ -68,7 +68,7 @@ internal fun GiftEntity.toModel() = Gift(
 )
 
 internal fun Order.toEntity(ownerId: Long, giftRowId: Long) = OrderEntity(
-    userId = ownerId,
+    ownerId = ownerId,
     giftId = giftRowId,
     finalPrice = total,
     status = status.name,
@@ -105,7 +105,8 @@ internal fun DiscountCodeEntity.toModel() = DiscountCode(
     expiryDate = LocalDate.parse(expiresAt)
 )
 
-internal fun CompanyEvent.toEntity() = CompanyEventEntity(
+internal fun CompanyEvent.toEntity(ownerId: Long) = CompanyEventEntity(
+    ownerId = ownerId,
     companyName = companyName,
     employeeName = employeeName,
     type = type.name,
@@ -121,7 +122,11 @@ internal fun CompanyEventEntity.toModel() = CompanyEvent(
     companyName = companyName
 )
 
-internal fun InviteRegistration.toEntity(createdAtMillis: Long) = InviteRegistrationEntity(
+internal fun InviteRegistration.toEntity(
+    ownerId: Long,
+    createdAtMillis: Long
+) = InviteRegistrationEntity(
+    ownerId = ownerId,
     name = name,
     code = code,
     createdAt = createdAtMillis
@@ -129,7 +134,8 @@ internal fun InviteRegistration.toEntity(createdAtMillis: Long) = InviteRegistra
 
 internal fun InviteRegistrationEntity.toModel() = InviteRegistration(name = name, code = code)
 
-internal fun UserProfile.toEntity() = PanelProfileEntity(
+internal fun UserProfile.toEntity(ownerId: Long) = PanelProfileEntity(
+    ownerId = ownerId,
     name = name,
     inviteCode = inviteCode,
     hasInviteDiscount = hasInviteDiscount

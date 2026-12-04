@@ -2,17 +2,32 @@ package com.smartgiftcalendar.app.data.local.entity
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * The single row with the panel owner's profile: display name, personal invite code and whether the
- * invite discount is unlocked. Like the rest of the panel data it has its own columns instead of a
- * JSON document.
+ * One profile row per account: display name, personal invite code and whether the invite discount
+ * is unlocked. The owner id is unique, so two accounts can never share a profile.
  */
-@Entity(tableName = "panel_profile")
+@Entity(
+    tableName = "panel_profile",
+    foreignKeys = [
+        ForeignKey(
+            entity = User::class,
+            parentColumns = ["id"],
+            childColumns = ["owner_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index(value = ["owner_id"], unique = true)]
+)
 data class PanelProfileEntity(
-    @PrimaryKey
-    val id: Int = SINGLETON_ID,
+    @PrimaryKey(autoGenerate = true)
+    val id: Long = 0,
+    /** The account that owns this profile. */
+    @ColumnInfo(name = "owner_id")
+    val ownerId: Long,
     val name: String,
     @ColumnInfo(name = "invite_code")
     val inviteCode: String,
@@ -20,7 +35,7 @@ data class PanelProfileEntity(
     val hasInviteDiscount: Boolean
 ) {
     companion object {
-        /** There is only ever one profile row. */
+        /** Row id used by the one-profile version 3 and 4 schemas. */
         const val SINGLETON_ID = 1
     }
 }

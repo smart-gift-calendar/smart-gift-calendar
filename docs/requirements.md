@@ -77,6 +77,11 @@
 - **FR-23:** هدیهٔ ثبت‌شده بلافاصله در فروشگاه کاربر و کاتالوگ پنل مدیریت دیده می‌شود و قابل سفارش است.
 - **FR-24:** نام فروشنده همراه هدیه در پایگاه‌داده ذخیره می‌شود؛ داده‌های قدیمی هنگام مهاجرت نام «فروشگاه هوشمند» می‌گیرند.
 
+### ۲.۷ جداسازی دادهٔ حساب‌ها
+
+- **FR-25:** داده‌های شخصی هر حساب شامل تولدها، پروفایل، لینک دعوت، ثبت‌های دعوت، سفارش‌ها و رویدادهای سازمانی فقط برای همان حساب نمایش داده می‌شود و با تعویض حساب، داده‌های حساب قبلی دیده نمی‌شود.
+- **FR-26:** ادمین همهٔ سفارش‌ها را برای تغییر وضعیت می‌بیند، اما ذخیرهٔ او نباید سفارش حساب‌های دیگر را حذف کند یا به حساب دیگری نسبت دهد. کاتالوگ هدیه و کدهای تخفیف بین همهٔ حساب‌ها مشترک می‌مانند.
+
 ---
 
 ## ۳. نیازمندی‌های غیرعملکردی (Non-functional)
@@ -205,7 +210,7 @@ flowchart LR
 | Person | id, ownerId, name, relation, eventType, eventDate | add(), edit(), remove(), daysLeft() |
 | InviteLink | id, code, ownerId, createdAt | generate(), registerGuest() |
 | Gift | id, name, description, price, category, sellerName, imageUrl, active | create(), update(), delete(), categoryLabel() |
-| Order | id, userId, personId, giftId, discountCodeId, finalPrice, status, createdAt | place(), calculatePrice(), updateStatus() |
+| Order | id, ownerId, personId, giftId, discountCodeId, finalPrice, status, createdAt | place(), calculatePrice(), updateStatus() |
 | DiscountCode | id, code, percent, expiresAt, ownerId, used | generate(), validate(), apply() |
 | Reminder | id, personId, sendAt, type (3days/sameDay), sent | schedule(), send() |
 | Organization | id, name, adminUserId | addEmployee(), importEmployees() |
@@ -327,7 +332,10 @@ classDiagram
 | invite_links | id | owner_id → users.id | code (یکتا), created_at |
 | gifts | id | - | name, description, price, category, seller_name, image_url, active |
 | discount_codes | id | owner_id → users.id (اختیاری) | code (یکتا), percent, expires_at, used |
-| orders | id | user_id → users.id، person_id → persons.id، gift_id → gifts.id، discount_code_id → discount_codes.id (اختیاری) | final_price, status, created_at |
+| orders | id | owner_id → users.id، person_id → persons.id، gift_id → gifts.id، discount_code_id → discount_codes.id (اختیاری) | final_price, status, created_at |
+| company_events | id | owner_id → users.id | company_name, employee_name, type, event_date |
+| invite_registrations | id | owner_id → users.id | name, code, created_at |
+| panel_profile | id | owner_id → users.id (یکتا) | name, invite_code, has_invite_discount |
 | reminders | id | person_id → persons.id | send_at, type, sent |
 | organizations | id | admin_user_id → users.id | name |
 | employees | id | organization_id → organizations.id | name, birth_date, marriage_date |
@@ -337,6 +345,9 @@ erDiagram
     users ||--o{ persons : has
     users ||--|| invite_links : owns
     users ||--o{ orders : places
+    users ||--o{ company_events : records
+    users ||--o{ invite_registrations : receives
+    users ||--|| panel_profile : has
     users |o--o| organizations : manages
     persons ||--o{ reminders : triggers
     persons ||--o{ orders : "gift for"
@@ -384,13 +395,35 @@ erDiagram
     }
     orders {
         int id PK
-        int user_id FK
+        int owner_id FK
         int person_id FK
         int gift_id FK
         int discount_code_id FK
         int final_price
         string status
         datetime created_at
+    }
+    company_events {
+        int id PK
+        int owner_id FK
+        string company_name
+        string employee_name
+        string type
+        date event_date
+    }
+    invite_registrations {
+        int id PK
+        int owner_id FK
+        string name
+        string code
+        datetime created_at
+    }
+    panel_profile {
+        int id PK
+        int owner_id FK
+        string name
+        string invite_code
+        bool has_invite_discount
     }
     reminders {
         int id PK
@@ -417,7 +450,10 @@ erDiagram
 
 - users ۱ به N persons
 - users ۱ به ۱ invite_links
-- users ۱ به N orders
+- users ۱ به N orders (هر سفارش مالک مشخص دارد؛ ادمین همه را می‌بیند)
+- users ۱ به N company_events
+- users ۱ به N invite_registrations
+- users ۱ به ۱ panel_profile
 - persons ۱ به N orders
 - gifts ۱ به N orders
 - discount_codes ۱ به N orders (کد تخفیف در سفارش اختیاری است)
