@@ -9,7 +9,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.IdentityHashMap
 import java.util.concurrent.Executors
 
 /**
@@ -93,7 +92,8 @@ class RoomPanelStateStore(
             database.panelProfileDao().upsert(state.profile.toEntity())
 
             // Orders keep the gift they were placed with, even after it leaves the catalogue.
-            val giftIds = IdentityHashMap<Gift, Long>()
+            // Value equality keeps one row for a gift shared by the catalogue and an order.
+            val giftIds = HashMap<Gift, Long>()
             state.gifts.forEach { gift -> giftIds[gift] = giftDao.insert(gift.toEntity()) }
             state.orders.forEach { order ->
                 if (!giftIds.containsKey(order.gift)) {

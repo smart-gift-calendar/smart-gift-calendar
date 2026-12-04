@@ -6,7 +6,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.smartgiftcalendar.app.data.local.entity.PanelProfileEntity
 import com.smartgiftcalendar.app.data.model.Gift
 import java.time.ZoneId
-import java.util.IdentityHashMap
 
 /**
  * One-time import of the version 2 JSON snapshot into the normalized panel tables.
@@ -49,7 +48,8 @@ internal object LegacySnapshotImport {
             }
         )
 
-        val giftIds = IdentityHashMap<Gift, Long>()
+        // The JSON stores a copy of the gift inside each order, so compare by value to keep one row.
+        val giftIds = HashMap<Gift, Long>()
         state.gifts.forEach { giftIds[it] = insertGift(database, it, active = true) }
         state.orders.forEach { order ->
             if (!giftIds.containsKey(order.gift)) {
