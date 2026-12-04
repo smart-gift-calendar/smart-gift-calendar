@@ -10,7 +10,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.lifecycle.lifecycleScope
 import com.smartgiftcalendar.app.notifications.ReminderNotifier
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.smartgiftcalendar.app.ui.SmartGiftApp
 import com.smartgiftcalendar.app.ui.theme.SmartGiftCalendarTheme
 
@@ -40,9 +43,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showDueReminders() {
-        ReminderNotifier.showDueReminders(
-            context = this,
-            birthdays = appContainer.appRepository.state.value.birthdays
-        )
+        // Restoring the saved panels runs in the background, so wait for it off the main thread.
+        lifecycleScope.launch {
+            val repository = appContainer.appRepository
+            repository.isRestored.first { it }
+            ReminderNotifier.showDueReminders(
+                context = this@MainActivity,
+                birthdays = repository.state.value.birthdays
+            )
+        }
     }
 }

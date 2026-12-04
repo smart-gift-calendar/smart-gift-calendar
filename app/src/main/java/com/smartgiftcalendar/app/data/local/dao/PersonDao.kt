@@ -39,6 +39,12 @@ interface PersonDao {
     @Query("SELECT * FROM persons WHERE owner_id = :ownerId AND event_date = :eventDate")
     suspend fun getByOwnerAndDate(ownerId: Long, eventDate: String): List<Person>
 
+    @Query("SELECT * FROM persons ORDER BY event_date ASC")
+    suspend fun getAll(): List<Person>
+
+    @Query("DELETE FROM persons")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM persons WHERE owner_id = :ownerId")
     suspend fun deleteByOwner(ownerId: Long)
 }

@@ -33,6 +33,10 @@ interface UserDao {
     @Query("SELECT * FROM users WHERE email = :email LIMIT 1")
     suspend fun getByEmail(email: String): User?
 
+    /** The local account that owns the app-wide panel data, or null before seeding. */
+    @Query("SELECT id FROM users ORDER BY id ASC LIMIT 1")
+    suspend fun firstId(): Long?
+
     @Query("SELECT COUNT(*) FROM users")
     suspend fun count(): Int
 }

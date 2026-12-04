@@ -38,6 +38,14 @@ interface AppRepository {
 
     val state: StateFlow<AppState>
 
+    /**
+     * False until the saved panels have been loaded, then true.
+     *
+     * The UI can render the demo state immediately; callers that must act on stored data (such as
+     * reminders on start-up) wait for this instead of blocking the main thread.
+     */
+    val isRestored: StateFlow<Boolean>
+
     fun addBirthday(name: String, relation: BirthdayRelation, date: LocalDate, note: String)
 
     fun deleteBirthday(id: String)

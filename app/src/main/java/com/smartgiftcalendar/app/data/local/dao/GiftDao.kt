@@ -39,6 +39,12 @@ interface GiftDao {
     @Query("SELECT * FROM gifts WHERE id = :id")
     suspend fun getById(id: Long): Gift?
 
+    @Query("SELECT * FROM gifts ORDER BY price ASC")
+    suspend fun getAll(): List<Gift>
+
+    @Query("DELETE FROM gifts")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM gifts")
     suspend fun count(): Int
 }

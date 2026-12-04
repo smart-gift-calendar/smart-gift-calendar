@@ -20,22 +20,29 @@ import java.time.LocalDate
  * Keeps the latest [AppState] across app launches.
  *
  * The repository depends on this small interface instead of Android classes, so unit tests can
- * use an in-memory fake and a future server or Room implementation can replace it unchanged.
+ * use an in-memory fake and the Room implementation can load off the main thread. [load] is a
+ * suspend function so restoring the saved panels never blocks the UI.
  */
 interface AppStateStore {
-    /** The saved snapshot, or null when nothing valid has been stored yet. */
-    fun load(): AppState?
+    /** The saved state, or null when nothing valid has been stored yet. */
+    suspend fun load(): AppState?
 
+    /** Starts persisting [state]; implementations write off the calling thread. */
     fun save(state: AppState)
 }
 
-/** JSON snapshot in private SharedPreferences; no server and no extra dependency. */
+/**
+ * The pre-Room JSON snapshot in private SharedPreferences.
+ *
+ * Only read once to import an install that upgraded from a build without Room; new data is always
+ * written to the normalized Room tables.
+ */
 class SharedPreferencesAppStateStore(context: Context) : AppStateStore {
 
     private val preferences = context.applicationContext
         .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
-    override fun load(): AppState? = preferences.getString(KEY_STATE, null)?.let { raw ->
+    override suspend fun load(): AppState? = preferences.getString(KEY_STATE, null)?.let { raw ->
         // A schema change or a corrupted value falls back to the demo data instead of crashing.
         runCatching { AppStateJson.decode(raw) }.getOrNull()
     }

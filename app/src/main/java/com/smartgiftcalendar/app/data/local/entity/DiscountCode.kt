@@ -39,5 +39,10 @@ data class DiscountCode(
     @ColumnInfo(name = "used_count")
     val usedCount: Int = 0,
     @ColumnInfo(name = "owner_id")
-    val ownerId: Long? = null
+    val ownerId: Long? = null,
+    /** Who created the code, for example `مدیر` or the invite system. */
+    @ColumnInfo(name = "created_by", defaultValue = "''")
+    val createdBy: String = "",
+    @ColumnInfo(defaultValue = "1")
+    val active: Boolean = true
 )

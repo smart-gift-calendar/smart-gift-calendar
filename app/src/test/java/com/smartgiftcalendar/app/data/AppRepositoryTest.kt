@@ -6,6 +6,8 @@ import com.smartgiftcalendar.app.data.model.UserProfile
 import com.smartgiftcalendar.app.data.repository.AppState
 import com.smartgiftcalendar.app.data.repository.DemoData
 import com.smartgiftcalendar.app.data.repository.InMemoryAppRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -123,7 +125,8 @@ class AppRepositoryTest {
         )
         val repository = InMemoryAppRepository(
             currentDate = { today },
-            store = FakeStore(saved)
+            store = FakeStore(saved),
+            scope = CoroutineScope(Dispatchers.Unconfined)
         )
 
         assertEquals("ذخیره‌شده", repository.state.value.profile.name)
@@ -135,7 +138,8 @@ class AppRepositoryTest {
         val repository = InMemoryAppRepository(
             initialState = DemoData.initialState(today),
             currentDate = { today },
-            store = store
+            store = store,
+            scope = CoroutineScope(Dispatchers.Unconfined)
         )
 
         repository.addBirthday("رضا", BirthdayRelation.FRIEND, today.plusDays(2), "همکار")
@@ -151,7 +155,8 @@ class AppRepositoryTest {
         val repository = InMemoryAppRepository(
             initialState = empty,
             currentDate = { today },
-            store = store
+            store = store,
+            scope = CoroutineScope(Dispatchers.Unconfined)
         )
 
         repository.resetDemoData()
@@ -162,7 +167,7 @@ class AppRepositoryTest {
 
     /** In-memory stand-in for [AppStateStore]; the JSON file itself is Android-only. */
     private class FakeStore(var saved: AppState? = null) : AppStateStore {
-        override fun load(): AppState? = saved
+        override suspend fun load(): AppState? = saved
 
         override fun save(state: AppState) {
             saved = state

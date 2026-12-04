@@ -58,5 +58,11 @@ data class Order(
     val finalPrice: Long,
     val status: String,
     @ColumnInfo(name = "created_at")
-    val createdAt: Long
+    val createdAt: Long,
+    @ColumnInfo(name = "customer_name", defaultValue = "''")
+    val customerName: String = "",
+    @ColumnInfo(name = "recipient_name", defaultValue = "''")
+    val recipientName: String = "",
+    @ColumnInfo(name = "discount_percent", defaultValue = "0")
+    val discountPercent: Int = 0
 )

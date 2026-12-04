@@ -39,6 +39,12 @@ interface DiscountCodeDao {
     @Query("UPDATE discount_codes SET used_count = used_count + 1 WHERE id = :id")
     suspend fun incrementUsedCount(id: Long)
 
+    @Query("SELECT * FROM discount_codes ORDER BY percent DESC")
+    suspend fun getAll(): List<DiscountCode>
+
+    @Query("DELETE FROM discount_codes")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM discount_codes")
     suspend fun count(): Int
 }

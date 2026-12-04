@@ -10,10 +10,14 @@ import com.smartgiftcalendar.app.data.model.InviteRegistration
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.local.AppStateStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 /**
@@ -25,13 +29,32 @@ class InMemoryAppRepository(
     // Injected so tests and reminders can reason about a fixed day instead of the wall clock.
     private val currentDate: () -> LocalDate = { LocalDate.now() },
     // Null keeps the repository purely in memory for tests and screenshot fixtures.
-    private val store: AppStateStore? = null
+    private val store: AppStateStore? = null,
+    // Restoration runs here, so a slow database open never blocks the main thread.
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 ) : AppRepository {
 
-    // A saved snapshot wins, so every panel continues where the last session stopped.
-    private val mutableState = MutableStateFlow(store?.load() ?: initialState)
+    private val mutableState = MutableStateFlow(initialState)
+    private val restored = MutableStateFlow(store == null)
+    private val commitLock = Any()
+    private var commits = 0
 
     override val state: StateFlow<AppState> = mutableState.asStateFlow()
+
+    override val isRestored: StateFlow<Boolean> = restored.asStateFlow()
+
+    init {
+        store?.let { store ->
+            scope.launch {
+                val saved = runCatching { store.load() }.getOrNull()
+                synchronized(commitLock) {
+                    // A change made while loading wins; it is newer than the stored state.
+                    if (saved != null && commits == 0) mutableState.value = saved
+                }
+                restored.value = true
+            }
+        }
+    }
 
     override fun addBirthday(
         name: String,
@@ -187,8 +210,11 @@ class InMemoryAppRepository(
 
     /** Publishes the new snapshot and writes it through, so the next launch restores it. */
     private fun commit(transform: (AppState) -> AppState) {
-        mutableState.update(transform)
-        store?.save(mutableState.value)
+        synchronized(commitLock) {
+            commits++
+            mutableState.update(transform)
+            store?.save(mutableState.value)
+        }
     }
 
     override fun updateOrderStatus(orderId: String, status: OrderStatus) {

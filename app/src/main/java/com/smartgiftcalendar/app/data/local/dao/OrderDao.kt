@@ -42,6 +42,12 @@ interface OrderDao {
     @Query("UPDATE orders SET status = :status WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String)
 
+    @Query("SELECT * FROM orders ORDER BY created_at DESC")
+    suspend fun getAll(): List<Order>
+
+    @Query("DELETE FROM orders")
+    suspend fun deleteAll()
+
     @Query("SELECT COUNT(*) FROM orders")
     suspend fun count(): Int
 }

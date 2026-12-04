@@ -6,23 +6,27 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import com.smartgiftcalendar.app.data.local.dao.AppSnapshotDao
+import com.smartgiftcalendar.app.data.local.dao.CompanyEventDao
 import com.smartgiftcalendar.app.data.local.dao.DiscountCodeDao
 import com.smartgiftcalendar.app.data.local.dao.EmployeeDao
 import com.smartgiftcalendar.app.data.local.dao.GiftDao
 import com.smartgiftcalendar.app.data.local.dao.InviteLinkDao
+import com.smartgiftcalendar.app.data.local.dao.InviteRegistrationDao
 import com.smartgiftcalendar.app.data.local.dao.OrderDao
 import com.smartgiftcalendar.app.data.local.dao.OrganizationDao
+import com.smartgiftcalendar.app.data.local.dao.PanelProfileDao
 import com.smartgiftcalendar.app.data.local.dao.PersonDao
 import com.smartgiftcalendar.app.data.local.dao.ReminderDao
 import com.smartgiftcalendar.app.data.local.dao.UserDao
-import com.smartgiftcalendar.app.data.local.entity.AppSnapshotEntity
+import com.smartgiftcalendar.app.data.local.entity.CompanyEventEntity
 import com.smartgiftcalendar.app.data.local.entity.DiscountCode
 import com.smartgiftcalendar.app.data.local.entity.Employee
 import com.smartgiftcalendar.app.data.local.entity.Gift
 import com.smartgiftcalendar.app.data.local.entity.InviteLink
+import com.smartgiftcalendar.app.data.local.entity.InviteRegistrationEntity
 import com.smartgiftcalendar.app.data.local.entity.Order
 import com.smartgiftcalendar.app.data.local.entity.Organization
+import com.smartgiftcalendar.app.data.local.entity.PanelProfileEntity
 import com.smartgiftcalendar.app.data.local.entity.Person
 import com.smartgiftcalendar.app.data.local.entity.Reminder
 import com.smartgiftcalendar.app.data.local.entity.User
@@ -39,9 +43,11 @@ import com.smartgiftcalendar.app.data.local.entity.User
         Organization::class,
         Employee::class,
         InviteLink::class,
-        AppSnapshotEntity::class
+        CompanyEventEntity::class,
+        InviteRegistrationEntity::class,
+        PanelProfileEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -55,7 +61,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun organizationDao(): OrganizationDao
     abstract fun employeeDao(): EmployeeDao
     abstract fun inviteLinkDao(): InviteLinkDao
-    abstract fun appSnapshotDao(): AppSnapshotDao
+    abstract fun companyEventDao(): CompanyEventDao
+    abstract fun inviteRegistrationDao(): InviteRegistrationDao
+    abstract fun panelProfileDao(): PanelProfileDao
 
     companion object {
 
@@ -73,13 +81,13 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addCallback(SeedCallback())
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }
         }
 
-        /** Version 2 adds the single-row snapshot that persists every panel. */
+        /** Version 2 briefly added the single-row JSON snapshot. */
         private val MIGRATION_1_2 = object : Migration(1, 2) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL(
@@ -91,7 +99,53 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         /**
-         * Inserts the demo data the first time the database file is created.
+         * Version 3 removes the JSON blob and stores every panel in its own table.
+         *
+         * The extra order and discount columns keep the data the panels show, the three new tables
+         * hold company events, invite registrations and the profile, and [LegacySnapshotImport]
+         * copies the old version 2 snapshot into those tables before the blob is dropped.
+         */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE `orders` ADD COLUMN `customer_name` TEXT NOT NULL DEFAULT ''"
+                )
+                database.execSQL(
+                    "ALTER TABLE `orders` ADD COLUMN `recipient_name` TEXT NOT NULL DEFAULT ''"
+                )
+                database.execSQL(
+                    "ALTER TABLE `orders` ADD COLUMN `discount_percent` INTEGER NOT NULL DEFAULT 0"
+                )
+                database.execSQL(
+                    "ALTER TABLE `discount_codes` ADD COLUMN `created_by` TEXT NOT NULL DEFAULT ''"
+                )
+                database.execSQL(
+                    "ALTER TABLE `discount_codes` ADD COLUMN `active` INTEGER NOT NULL DEFAULT 1"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `company_events` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`company_name` TEXT NOT NULL, `employee_name` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, `event_date` TEXT NOT NULL)"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `invite_registrations` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `code` TEXT NOT NULL, `created_at` INTEGER NOT NULL)"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `panel_profile` (" +
+                        "`id` INTEGER NOT NULL, `name` TEXT NOT NULL, " +
+                        "`invite_code` TEXT NOT NULL, " +
+                        "`has_invite_discount` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+                runCatching { LegacySnapshotImport.import(database) }
+                database.execSQL("DROP TABLE IF EXISTS `app_snapshots`")
+            }
+        }
+
+        /**
+         * Inserts the demo accounts the first time the database file is created.
          *
          * Room runs [onCreate] inside the creation transaction, so the seeder writes rows directly
          * through [SupportSQLiteDatabase] rather than through the DAOs, which would deadlock while
