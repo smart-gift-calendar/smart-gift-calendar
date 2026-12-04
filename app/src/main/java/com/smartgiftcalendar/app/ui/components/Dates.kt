@@ -11,13 +11,7 @@ import java.time.LocalDate
 @Composable
 fun jalaliLabel(date: LocalDate, includeYear: Boolean = true): String {
     val months = stringArrayResource(R.array.jalali_months)
-    val jalali = date.toJalali()
-    val month = months.getOrElse(jalali.month - 1) { "" }
-    return if (includeYear) {
-        "${jalali.day.toPersianDigits()} $month ${jalali.year.toPersianDigits()}"
-    } else {
-        "${jalali.day.toPersianDigits()} $month"
-    }
+    return date.toJalali().readable(months, includeYear = includeYear)
 }
 
 /** The Jalali month name of [date], used as a chart label. */

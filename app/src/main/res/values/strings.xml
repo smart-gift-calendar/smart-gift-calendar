@@ -234,7 +234,7 @@
 
     <!-- Dashboard additions -->
     <string name="dash_greeting">سلام، %1$s</string>
-    <string name="dash_today_date">%1$s · %2$s</string>
+    <string name="dash_today_date">%1$s</string>
     <string name="dash_next_event">رویداد بعدی کارمند</string>
     <string name="dash_company_add_event">ثبت رویداد</string>
     <string name="dash_admin_orders_action">مدیریت سفارش‌ها</string>

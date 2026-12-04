@@ -153,11 +153,7 @@ private fun DashboardHeader(user: SessionUser, uiState: DashboardUiState) {
                 style = MaterialTheme.typography.headlineSmall
             )
             Text(
-                text = stringResource(
-                    R.string.dash_today_date,
-                    jalaliLabel(uiState.today),
-                    uiState.today.toString().toPersianDigits()
-                ),
+                text = stringResource(R.string.dash_today_date, jalaliLabel(uiState.today)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

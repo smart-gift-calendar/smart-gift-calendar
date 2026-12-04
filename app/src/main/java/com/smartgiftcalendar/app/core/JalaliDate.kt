@@ -16,9 +16,10 @@ data class JalaliDate(val year: Int, val month: Int, val day: Int) {
             day.toString().padStart(2, '0').toPersianDigits()
 
     /** "۱۲ آذر ۱۴۰۴" — the readable form used on cards. */
-    fun readable(monthNames: Array<String>): String {
+    fun readable(monthNames: Array<String>, includeYear: Boolean = true): String {
         val name = monthNames.getOrElse(month - 1) { month.toString() }
-        return "${day.toPersianDigits()} $name ${year.toPersianDigits()}"
+        val dayAndMonth = "${day.toPersianDigits()} $name"
+        return if (includeYear) "$dayAndMonth ${year.toPersianDigits()}" else dayAndMonth
     }
 }
 

@@ -42,4 +42,16 @@ class JalaliDateTest {
         assertNull(DateInput.parse("2026-13-03"))
         assertNull(DateInput.parse("1405/13/01"))
     }
+
+    @Test
+    fun readableFormatsJalaliDateWithPersianDigits() {
+        val months = arrayOf(
+            "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+            "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"
+        )
+
+        assertEquals("۱۳ آذر ۱۴۰۵", LocalDate.of(2026, 12, 4).toJalali().readable(months))
+        assertEquals("۱ فروردین ۱۴۰۳", JalaliDate(1403, 1, 1).readable(months))
+        assertEquals("۱۳ آذر", LocalDate.of(2026, 12, 4).toJalali().readable(months, includeYear = false))
+    }
 }
