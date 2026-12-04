@@ -14,7 +14,10 @@ class AppRepositoryTest {
 
     private val today = LocalDate.of(2026, 1, 1)
 
-    private fun repository() = InMemoryAppRepository(DemoData.initialState(today))
+    private fun repository() = InMemoryAppRepository(
+        initialState = DemoData.initialState(today),
+        currentDate = { today }
+    )
 
     @Test
     fun validCodeReducesTheOrderTotal() {

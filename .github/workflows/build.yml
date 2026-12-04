@@ -85,4 +85,5 @@ jobs:
             exit 0
           fi
           git commit -m "ci: capture the failing build output"
-          git push
+          # Diagnostics go to their own branch, so they never race the baseline commit.
+          git push --force origin HEAD:refs/heads/ci-diagnostics

@@ -20,7 +20,9 @@ import java.time.LocalDate
  * [MutableStateFlow.update], so observers always see a consistent list of gifts, orders and codes.
  */
 class InMemoryAppRepository(
-    initialState: AppState = DemoData.initialState()
+    initialState: AppState = DemoData.initialState(),
+    // Injected so tests and reminders can reason about a fixed day instead of the wall clock.
+    private val currentDate: () -> LocalDate = { LocalDate.now() }
 ) : AppRepository {
 
     private val mutableState = MutableStateFlow(initialState)
@@ -66,13 +68,15 @@ class InMemoryAppRepository(
         val current = mutableState.value
         val gift = current.gifts.firstOrNull { it.id == giftId } ?: return null
         val discount = current.discountCodes.firstOrNull { code ->
-            code.isUsable() && code.code.equals(discountCode.trim(), ignoreCase = true)
+            code.isUsable(currentDate()) &&
+                code.code.equals(discountCode.trim(), ignoreCase = true)
         }
         val order = Order(
             customerName = customerName.trim(),
             gift = gift,
             recipientName = recipientName.trim(),
-            discountPercent = discount?.percent ?: 0
+            discountPercent = discount?.percent ?: 0,
+            createdAt = currentDate()
         )
         mutableState.update { it.copy(orders = listOf(order) + it.orders) }
         return order
@@ -88,7 +92,8 @@ class InMemoryAppRepository(
         val order = Order(
             customerName = companyName.trim(),
             gift = gift,
-            recipientName = recipientName.trim()
+            recipientName = recipientName.trim(),
+            createdAt = currentDate()
         )
         mutableState.update { it.copy(orders = listOf(order) + it.orders) }
         return order

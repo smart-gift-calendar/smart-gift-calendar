@@ -126,7 +126,8 @@ fun InviteScreen(
                             text = inviteLink,
                             style = MaterialTheme.typography.labelSmall,
                             color = androidx.compose.ui.graphics.Color.White,
-                            maxLines = 1
+                            maxLines = 1,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     if (uiState.hasDiscount) {
