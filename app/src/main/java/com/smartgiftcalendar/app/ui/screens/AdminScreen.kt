@@ -2,6 +2,8 @@ package com.smartgiftcalendar.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -202,24 +205,105 @@ private fun SegmentedTabs(labels: List<String>, selected: Int, onSelect: (Int) -
 
 @Composable
 private fun OrdersTab(orders: List<Order>, onUpdateStatus: (String, OrderStatus) -> Unit) {
+    var statusFilter by remember { mutableStateOf<OrderStatus?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
+    val query = searchQuery.trim()
+    val visibleOrders = orders.filter { order ->
+        (statusFilter == null || order.status == statusFilter) &&
+            (
+                query.isEmpty() ||
+                    order.customerName.contains(query, ignoreCase = true) ||
+                    order.recipientName.contains(query, ignoreCase = true) ||
+                    order.gift.name.contains(query, ignoreCase = true)
+                )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm)
     ) {
-        if (orders.isEmpty()) {
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = { Text(stringResource(R.string.search_orders)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
+
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
+                OrderFilterChip(
+                    label = stringResource(R.string.all_orders_filter),
+                    selected = statusFilter == null,
+                    onClick = { statusFilter = null }
+                )
+                OrderStatus.entries.forEach { status ->
+                    OrderFilterChip(
+                        label = stringResource(status.labelRes),
+                        selected = statusFilter == status,
+                        onClick = { statusFilter = status }
+                    )
+                }
+            }
+        }
+
+        if (visibleOrders.isEmpty()) {
             item {
                 EmptyState(
                     icon = Icons.Filled.ReceiptLong,
-                    title = stringResource(R.string.dash_no_orders),
-                    body = stringResource(R.string.admin_panel_subtitle)
+                    title = if (orders.isEmpty()) {
+                        stringResource(R.string.dash_no_orders)
+                    } else {
+                        stringResource(R.string.no_order_results)
+                    },
+                    body = if (orders.isEmpty()) {
+                        stringResource(R.string.admin_panel_subtitle)
+                    } else {
+                        stringResource(R.string.no_order_results_hint)
+                    }
                 )
             }
         } else {
-            items(orders, key = { it.id }) { order ->
+            items(visibleOrders, key = { it.id }) { order ->
                 AdminOrderCard(order = order, onUpdateStatus = onUpdateStatus)
             }
         }
+    }
+}
+
+@Composable
+private fun OrderFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (selected) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceVariant
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }
 

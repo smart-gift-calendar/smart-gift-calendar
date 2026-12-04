@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -71,11 +72,19 @@ fun CalendarScreen(
 ) {
     var showForm by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<BirthdayUi?>(null) }
+    var searchQuery by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var dateText by remember { mutableStateOf("") }
     var note by remember { mutableStateOf("") }
     var relation by remember { mutableStateOf(BirthdayRelation.FRIEND) }
     var errorRes by remember { mutableStateOf<Int?>(null) }
+
+    val query = searchQuery.trim()
+    val visibleUpcoming = uiState.upcoming.filter { entry ->
+        query.isEmpty() ||
+            entry.name.contains(query, ignoreCase = true) ||
+            entry.note.contains(query, ignoreCase = true)
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -146,6 +155,22 @@ fun CalendarScreen(
             }
         }
 
+        item {
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                label = { Text(stringResource(R.string.search_calendar)) },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = null
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+        }
+
         if (showForm) {
             item {
                 AddBirthdayForm(
@@ -178,16 +203,24 @@ fun CalendarScreen(
             }
         }
 
-        if (uiState.upcoming.isEmpty()) {
+        if (visibleUpcoming.isEmpty()) {
             item {
                 EmptyState(
-                    icon = Icons.Filled.Cake,
-                    title = stringResource(R.string.dash_no_occasions_title),
-                    body = stringResource(R.string.dash_no_occasions_hint)
+                    icon = if (query.isEmpty()) Icons.Filled.Cake else Icons.Filled.Search,
+                    title = if (query.isEmpty()) {
+                        stringResource(R.string.dash_no_occasions_title)
+                    } else {
+                        stringResource(R.string.no_event_results)
+                    },
+                    body = if (query.isEmpty()) {
+                        stringResource(R.string.dash_no_occasions_hint)
+                    } else {
+                        stringResource(R.string.no_event_results_hint)
+                    }
                 )
             }
         } else {
-            items(uiState.upcoming, key = { it.id }) { entry ->
+            items(visibleUpcoming, key = { it.id }) { entry ->
                 BirthdayRow(
                     entry = entry,
                     today = uiState.today,

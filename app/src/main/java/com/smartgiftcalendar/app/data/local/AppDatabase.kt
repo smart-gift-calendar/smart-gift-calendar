@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.smartgiftcalendar.app.data.local.dao.AppSnapshotDao
 import com.smartgiftcalendar.app.data.local.dao.DiscountCodeDao
 import com.smartgiftcalendar.app.data.local.dao.EmployeeDao
 import com.smartgiftcalendar.app.data.local.dao.GiftDao
@@ -14,6 +16,7 @@ import com.smartgiftcalendar.app.data.local.dao.OrganizationDao
 import com.smartgiftcalendar.app.data.local.dao.PersonDao
 import com.smartgiftcalendar.app.data.local.dao.ReminderDao
 import com.smartgiftcalendar.app.data.local.dao.UserDao
+import com.smartgiftcalendar.app.data.local.entity.AppSnapshotEntity
 import com.smartgiftcalendar.app.data.local.entity.DiscountCode
 import com.smartgiftcalendar.app.data.local.entity.Employee
 import com.smartgiftcalendar.app.data.local.entity.Gift
@@ -35,9 +38,10 @@ import com.smartgiftcalendar.app.data.local.entity.User
         DiscountCode::class,
         Organization::class,
         Employee::class,
-        InviteLink::class
+        InviteLink::class,
+        AppSnapshotEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -51,6 +55,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun organizationDao(): OrganizationDao
     abstract fun employeeDao(): EmployeeDao
     abstract fun inviteLinkDao(): InviteLinkDao
+    abstract fun appSnapshotDao(): AppSnapshotDao
 
     companion object {
 
@@ -68,8 +73,20 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addCallback(SeedCallback())
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                     .also { INSTANCE = it }
+            }
+        }
+
+        /** Version 2 adds the single-row snapshot that persists every panel. */
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `app_snapshots` " +
+                        "(`id` INTEGER NOT NULL, `json` TEXT NOT NULL, " +
+                        "`updated_at` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
             }
         }
 

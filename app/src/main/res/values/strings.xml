@@ -72,6 +72,9 @@
     <string name="delete_birthday">حذف مناسبت</string>
     <string name="delete_birthday_title">حذف مناسبت</string>
     <string name="delete_birthday_message">«%1$s» از تقویم حذف شود؟</string>
+    <string name="search_calendar">جستجوی مناسبت</string>
+    <string name="no_event_results">مناسبتی با این مشخصات پیدا نشد.</string>
+    <string name="no_event_results_hint">عبارت دیگری را امتحان کنید.</string>
     <string name="date_label">تاریخ: %1$s</string>
     <string name="today_reminder">امروز! یادآوری در روز تولد ارسال شد.</string>
     <string name="in_three_days_reminder">۳ روز دیگر — یادآوری زمان‌بندی شد.</string>
@@ -129,6 +132,10 @@
     <string name="discount_codes">کدهای تخفیف</string>
     <string name="gift_for_recipient">%1$s برای %2$s</string>
     <string name="customer_label">مشتری: %1$s</string>
+    <string name="search_orders">جستجوی سفارش</string>
+    <string name="all_orders_filter">همه</string>
+    <string name="no_order_results">سفارشی با این مشخصات نیست.</string>
+    <string name="no_order_results_hint">وضعیت یا عبارت جست‌وجو را تغییر دهید.</string>
     <string name="final_price">قیمت نهایی: %1$s</string>
     <string name="status_label">وضعیت: %1$s</string>
     <string name="change_status">تغییر وضعیت</string>
