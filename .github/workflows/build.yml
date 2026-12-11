@@ -7,6 +7,9 @@ on:
       - feat/seller-role
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -38,7 +41,7 @@ jobs:
 
       # Temporary: put the failing test details in the public run summary, so the branch can be
       # checked without account access to the logs.
-      - name: Collect failure details
+      - name: Publish failure details
         if: failure()
         run: |
           {
@@ -51,7 +54,12 @@ jobs:
             done
             echo "### Paparazzi failures"
             ls -R app/build/paparazzi/failures 2>/dev/null | head -80
-          } >> "$GITHUB_STEP_SUMMARY"
+          } > ci-failure.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ci-failure.txt
+          git commit -m "ci: record failing test details [skip ci]"
+          git push origin HEAD:feat/seller-role
 
       # Paparazzi writes a diff image per changed snapshot here, so a failure can be inspected.
       - name: Upload screenshot diffs
