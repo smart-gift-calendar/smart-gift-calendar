@@ -1,6 +1,9 @@
 name: Record screenshots
 
 on:
+  push:
+    branches:
+      - feat/seller-role
   workflow_dispatch:
     inputs:
       reason:
