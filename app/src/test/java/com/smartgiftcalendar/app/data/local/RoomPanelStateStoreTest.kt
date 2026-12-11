@@ -132,8 +132,8 @@ class RoomPanelStateStoreTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         // A fresh in-memory database uses the current schema and does not touch the app's file.
         database = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
-        runBlocking {
-            // The panel store needs one local account to own birthdays and orders.
+        // The panel store needs one local account to own birthdays and orders.
+        val ownerId = runBlocking {
             database.userDao().insert(
                 User(
                     name = "owner",
@@ -145,7 +145,12 @@ class RoomPanelStateStoreTest {
                 )
             )
         }
-        store = RoomPanelStateStore(database, clock = { 1_700_000_000_000L })
+        store = RoomPanelStateStore(
+            database = database,
+            ownerId = ownerId,
+            initialProfile = state.profile,
+            clock = { 1_700_000_000_000L }
+        )
     }
 
     @After
