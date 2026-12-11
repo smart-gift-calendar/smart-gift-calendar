@@ -4,11 +4,7 @@ on:
   push:
     branches:
       - main
-      - feat/seller-role
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   build:
@@ -38,28 +34,6 @@ jobs:
       - name: Run unit tests and verify screenshots
         id: tests
         run: gradle testDebugUnitTest verifyPaparazziDebug --stacktrace
-
-      # Temporary: put the failing test details in the public run summary, so the branch can be
-      # checked without account access to the logs.
-      - name: Publish failure details
-        if: failure()
-        run: |
-          {
-            echo "## Failed checks"
-            for f in $(find app/build/test-results -name '*.xml' 2>/dev/null); do
-              if grep -q '<failure' "$f"; then
-                echo "### $f"
-                sed -n '1,400p' "$f"
-              fi
-            done
-            echo "### Paparazzi failures"
-            ls -R app/build/paparazzi/failures 2>/dev/null | head -80
-          } > ci-failure.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ci-failure.txt
-          git commit -m "ci: record failing test details [skip ci]"
-          git push origin HEAD:feat/seller-role
 
       # Paparazzi writes a diff image per changed snapshot here, so a failure can be inspected.
       - name: Upload screenshot diffs
