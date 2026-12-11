@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hero -->
+    <string name="dash_next_occasion">مناسبت بعدی</string>
+    <string name="dash_days_left">روز مانده</string>
+    <string name="dash_today">امروز!</string>
+    <string name="dash_days_away">%1$s روز دیگر</string>
+    <string name="dash_hero_subtitle">%1$s · %2$s</string>
+    <string name="dash_no_occasions_title">هنوز مناسبتی ثبت نشده است</string>
+    <string name="dash_order_gift">سفارش هدیه</string>
+    <string name="dash_no_occasions_hint">از بخش تقویم یک تولد یا رویداد اضافه کنید.</string>
+    <string name="dash_no_occasions_hint_company">از پنل شرکت یک رویداد کارمند اضافه کنید.</string>
+    <string name="dash_admin_hero_eyebrow">نیازمند بررسی</string>
+    <string name="dash_admin_hero_title">سفارش‌های در انتظار</string>
+    <string name="dash_admin_hero_hint">سفارش‌های جدیدی که منتظر تغییر وضعیت هستند</string>
+    <string name="dash_orders_unit">سفارش</string>
+
+    <!-- Indicators -->
+    <string name="dash_kpi_occasions">مناسبت‌های ثبت‌شده</string>
+    <string name="dash_kpi_next_30">۳۰ روز آینده</string>
+    <string name="dash_kpi_orders">سفارش‌ها</string>
+    <string name="dash_kpi_discounts">کدهای تخفیف فعال</string>
+    <string name="dash_kpi_employee_events">رویدادهای کارکنان</string>
+    <string name="dash_kpi_pending">در انتظار</string>
+    <string name="dash_kpi_gifts">هدیه‌ها</string>
+
+    <!-- Sections -->
+    <string name="dash_upcoming_title">مناسبت‌های نزدیک</string>
+    <string name="dash_order_tracking_title">پیگیری سفارش</string>
+    <string name="dash_no_orders">هنوز سفارشی ثبت نشده است.</string>
+    <string name="dash_chart_upcoming_title">مناسبت‌های ۶ ماه آینده</string>
+    <string name="dash_chart_orders_title">سفارش‌های ۶ ماه اخیر</string>
+    <string name="dash_quick_access">دسترسی سریع</string>
+
+    <!-- Month names, January first -->
+    <string-array name="dash_months">
+        <item>ژانویه</item>
+        <item>فوریه</item>
+        <item>مارس</item>
+        <item>آوریل</item>
+        <item>مه</item>
+        <item>ژوئن</item>
+        <item>ژوئیه</item>
+        <item>اوت</item>
+        <item>سپتامبر</item>
+        <item>اکتبر</item>
+        <item>نوامبر</item>
+        <item>دسامبر</item>
+    </string-array>
+</resources>
