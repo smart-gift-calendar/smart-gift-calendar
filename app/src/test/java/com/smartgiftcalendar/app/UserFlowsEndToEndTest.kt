@@ -4,10 +4,13 @@ import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.local.AppStateStore
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.CompanyEventType
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.GiftCategory
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.repository.AppState
 import com.smartgiftcalendar.app.data.repository.DemoData
+import com.smartgiftcalendar.app.data.repository.GiftActor
+import com.smartgiftcalendar.app.data.repository.GiftActionResult
 import com.smartgiftcalendar.app.data.repository.InMemoryAppRepository
 import com.smartgiftcalendar.app.ui.AppDestinations
 import kotlinx.coroutines.CoroutineScope
@@ -29,6 +32,9 @@ class UserFlowsEndToEndTest {
 
     private val today = LocalDate.of(2026, 1, 1)
 
+    private val seller = GiftActor("10", UserRole.SELLER, DEMO_SELLER_NAME)
+    private val admin = GiftActor("1", UserRole.ADMIN, "مدیر")
+
     private fun newRepository(store: AppStateStore? = null) = InMemoryAppRepository(
         initialState = DemoData.initialState(today),
         currentDate = { today },
@@ -37,20 +43,20 @@ class UserFlowsEndToEndTest {
     )
 
     @Test
-    fun userFlow_listsAFlowerOrdersItAndTracksDelivery() {
+    fun sellerFlow_listsAFlowerOrdersItAndTracksDelivery() {
         val store = FakeStore()
         val repository = newRepository(store)
 
-        // A normal user opens the seller service and lists a flower with a price.
-        repository.addGift(
+        val result = repository.addGift(
+            seller,
             name = "دسته گل لاله",
             description = "گل تازه با روبان",
             price = 2_000_000,
-            category = GiftCategory.FLOWERS.key,
-            sellerName = "سارا"
+            category = GiftCategory.FLOWERS.key
         )
-        val listed = repository.state.value.gifts.last()
-        assertEquals("سارا", listed.sellerName)
+        val listed = (result as GiftActionResult.Success).gift
+        assertEquals(DEMO_SELLER_NAME, listed.sellerName)
+        assertEquals(seller.userId, listed.sellerId)
         assertEquals(GiftCategory.FLOWERS.key, listed.category)
 
         // The same gift is now orderable in the shop, including the invite discount.
@@ -58,14 +64,14 @@ class UserFlowsEndToEndTest {
         assertNotNull(order)
         assertEquals(1_800_000L, order!!.total)
 
-        // The admin panel advances the order to delivery.
-        repository.updateOrderStatus(order.id, OrderStatus.DELIVERED)
+        // The seller advances the order of their own product.
+        assertTrue(repository.updateOrderStatus(seller, order.id, OrderStatus.DELIVERED))
         assertEquals(
             OrderStatus.DELIVERED,
             repository.state.value.orders.first { it.id == order.id }.status
         )
 
-        // The seller listing and the order reached the persistence store.
+        // The listing and the order reached the persistence store.
         assertNotNull(store.saved)
         assertTrue(store.saved!!.gifts.any { it.id == listed.id })
         assertTrue(store.saved!!.orders.any { it.id == order.id })
@@ -91,23 +97,22 @@ class UserFlowsEndToEndTest {
         val repository = newRepository()
         val giftCountBefore = repository.state.value.gifts.size
 
-        repository.addGift(
+        val added = (repository.addGift(
+            admin,
             name = "گل آفتابگردان",
             description = "دسته گل روشن",
             price = 900_000,
-            category = GiftCategory.FLOWERS.key,
-            sellerName = "گلخانه آفتاب"
-        )
-        val added = repository.state.value.gifts.last()
+            category = GiftCategory.FLOWERS.key
+        ) as GiftActionResult.Success).gift
         assertEquals(giftCountBefore + 1, repository.state.value.gifts.size)
 
         repository.updateGift(
-            id = added.id,
-            name = "گل آفتابگردان ویژه",
-            description = "دسته بزرگ‌تر",
-            price = 1_200_000,
-            category = GiftCategory.FLOWERS.key,
-            sellerName = "گلخانه آفتاب"
+            admin,
+            added.id,
+            "گل آفتابگردان ویژه",
+            "دسته بزرگ‌تر",
+            1_200_000,
+            GiftCategory.FLOWERS.key
         )
         assertEquals(
             "گل آفتابگردان ویژه",
@@ -115,13 +120,13 @@ class UserFlowsEndToEndTest {
         )
 
         val order = repository.state.value.orders.first()
-        repository.updateOrderStatus(order.id, OrderStatus.PROCESSING)
+        assertTrue(repository.updateOrderStatus(admin, order.id, OrderStatus.PROCESSING))
         assertEquals(
             OrderStatus.PROCESSING,
             repository.state.value.orders.first { it.id == order.id }.status
         )
 
-        repository.deleteGift(added.id)
+        repository.deactivateGift(admin, added.id)
         assertFalse(repository.state.value.gifts.any { it.id == added.id })
     }
 
@@ -163,21 +168,21 @@ class UserFlowsEndToEndTest {
         val store = FakeStore()
         val firstRun = newRepository(store)
         firstRun.addGift(
+            seller,
             name = "ست گل رز",
             description = "برای سفارش شرکتی",
             price = 4_000_000,
-            category = GiftCategory.FLOWERS.key,
-            sellerName = "گلستان"
+            category = GiftCategory.FLOWERS.key
         )
 
         val secondRun = newRepository(store)
 
         assertTrue(secondRun.state.value.gifts.any { it.name == "ست گل رز" })
-        assertTrue(secondRun.state.value.gifts.any { it.sellerName == "گلستان" })
+        assertTrue(secondRun.state.value.gifts.any { it.sellerId == seller.userId })
     }
 
     @Test
-    fun navigationFlow_keepsExactlyThreePanelsAndASharedSellerService() {
+    fun navigationFlow_givesEachRoleItsOwnPanelAndClosesTheSellerToOthers() {
         assertEquals(
             listOf("dashboard", "calendar", "shop", "invite"),
             AppDestinations.tabsFor(UserRole.USER).map { it.route }
@@ -190,10 +195,20 @@ class UserFlowsEndToEndTest {
             listOf("dashboard", "company"),
             AppDestinations.tabsFor(UserRole.COMPANY).map { it.route }
         )
+        assertEquals(
+            listOf("seller"),
+            AppDestinations.tabsFor(UserRole.SELLER).map { it.route }
+        )
 
         UserRole.entries.forEach { role ->
-            assertFalse(AppDestinations.tabsFor(role).any { it.route == "seller" })
-            assertTrue(AppDestinations.canOpenSeller(role))
+            assertEquals(
+                role == UserRole.SELLER,
+                AppDestinations.canOpenSeller(role)
+            )
+            assertEquals(
+                role == UserRole.SELLER,
+                AppDestinations.isTab(role, "seller")
+            )
         }
     }
 

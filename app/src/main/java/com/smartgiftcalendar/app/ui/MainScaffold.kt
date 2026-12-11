@@ -69,28 +69,24 @@ import com.smartgiftcalendar.app.ui.theme.Spacing
 @Composable
 fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
     val container = LocalContext.current.appContainer
-    val factory = remember(container, user.role, user.name) {
-        AppViewModelFactory(container.appRepository, user.role, sellerName = user.name)
+    val factory = remember(container, user) {
+        AppViewModelFactory(container.appRepository, user)
     }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route ?: AppDestinations.dashboard.route
+    val homeRoute = AppDestinations.homeFor(user.role).route
+    val currentRoute = backStackEntry?.destination?.route ?: homeRoute
 
     MainScaffoldShell(
         user = user,
         selectedRoute = currentRoute,
         onTabSelected = { route -> navController.navigateToTab(route, user.role) },
         onLogout = onLogout,
-        onResetData = { container.appRepository.resetDemoData() },
-        onOpenSeller = {
-            if (AppDestinations.canOpenSeller(user.role)) {
-                navController.navigate(AppDestinations.seller.route)
-            }
-        }
+        onResetData = { container.appRepository.resetDemoData() }
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = AppDestinations.dashboard.route,
+            startDestination = homeRoute,
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(AppDestinations.dashboard.route) {
@@ -130,13 +126,14 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
                 )
             }
             composable(AppDestinations.seller.route) {
-                if (AppDestinations.canOpenSeller(user.role)) {
+                if (user.role.canAccessSellerPanel()) {
                     val viewModel: SellerViewModel = viewModel(factory = factory)
                     val uiState by viewModel.uiState.collectAsState()
                     SellerScreen(
                         uiState = uiState,
                         onSaveGift = viewModel::saveGift,
-                        onDeleteGift = viewModel::deleteGift
+                        onDeactivateGift = viewModel::deactivateGift,
+                        onAdvanceOrder = viewModel::advanceOrder
                     )
                 } else {
                     AccessDenied()
@@ -200,7 +197,6 @@ fun MainScaffoldShell(
     onTabSelected: (String) -> Unit,
     onLogout: () -> Unit,
     onResetData: () -> Unit = {},
-    onOpenSeller: () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     val tabs = remember(user.role) { AppDestinations.tabsFor(user.role) }
@@ -226,8 +222,7 @@ fun MainScaffoldShell(
                     AccountMenu(
                         user = user,
                         onLogout = onLogout,
-                        onResetData = onResetData,
-                        onOpenSeller = onOpenSeller
+                        onResetData = onResetData
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -292,8 +287,7 @@ private fun MainNavigationBar(
 private fun AccountMenu(
     user: SessionUser,
     onLogout: () -> Unit,
-    onResetData: () -> Unit,
-    onOpenSeller: () -> Unit
+    onResetData: () -> Unit
 ) {
     var expanded by remember { mutableStateOf(false) }
     var confirmReset by remember { mutableStateOf(false) }
@@ -317,20 +311,6 @@ private fun AccountMenu(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.seller_area)) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Filled.CardGiftcard,
-                        contentDescription = stringResource(R.string.seller_area)
-                    )
-                },
-                onClick = {
-                    expanded = false
-                    onOpenSeller()
-                }
-            )
             HorizontalDivider(color = MaterialTheme.colorScheme.outline)
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.logout)) },

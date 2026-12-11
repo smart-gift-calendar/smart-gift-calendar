@@ -48,6 +48,7 @@ import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.ui.components.AppCard
 import com.smartgiftcalendar.app.ui.components.EmptyState
+import com.smartgiftcalendar.app.ui.components.GiftImage
 import com.smartgiftcalendar.app.ui.components.ScreenIntro
 import com.smartgiftcalendar.app.ui.components.SectionHeader
 import com.smartgiftcalendar.app.ui.shop.ShopUiState
@@ -300,24 +301,17 @@ private fun GiftOption(gift: Gift, selected: Boolean, onClick: () -> Unit) {
             modifier = Modifier.padding(Spacing.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.CardGiftcard,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+            GiftImage(imageUrl = gift.imageUrl, modifier = Modifier.size(46.dp))
             Spacer(modifier = Modifier.width(Spacing.sm))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = gift.name, style = MaterialTheme.typography.titleMedium)
                 Text(
                     text = gift.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = stringResource(R.string.seller_listed_by, gift.sellerName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

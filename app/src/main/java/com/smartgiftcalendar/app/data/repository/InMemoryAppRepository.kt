@@ -6,6 +6,7 @@ import com.smartgiftcalendar.app.data.model.CompanyEvent
 import com.smartgiftcalendar.app.data.model.CompanyEventType
 import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
+import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.InviteRegistration
 import com.smartgiftcalendar.app.data.model.Order
@@ -179,54 +180,71 @@ class InMemoryAppRepository(
     }
 
     override fun addGift(
+        actor: GiftActor,
         name: String,
         description: String,
         price: Long,
         category: String,
-        sellerName: String
-    ) {
+        imageUrl: String
+    ): GiftActionResult {
+        if (actor.role != UserRole.SELLER && actor.role != UserRole.ADMIN) {
+            return GiftActionResult.Failure(GiftAccessError.NOT_A_SELLER)
+        }
+        val isSeller = actor.role == UserRole.SELLER
         val gift = Gift(
             name = name.trim(),
             description = description.trim(),
             price = price,
             category = category.trim(),
-            sellerName = sellerName.trim().ifBlank { DEFAULT_SELLER_NAME }
+            sellerName = if (isSeller) actor.name.trim() else DEFAULT_SELLER_NAME,
+            imageUrl = imageUrl.trim(),
+            sellerId = actor.userId.takeIf { isSeller }
         )
         commit { it.copy(gifts = it.gifts + gift) }
+        return GiftActionResult.Success(gift)
     }
 
     override fun updateGift(
+        actor: GiftActor,
         id: String,
         name: String,
         description: String,
         price: Long,
         category: String,
-        sellerName: String
-    ) {
-        commit { state ->
-            state.copy(
-                gifts = state.gifts.map { gift ->
-                    if (gift.id == id) {
-                        gift.copy(
-                            name = name.trim(),
-                            description = description.trim(),
-                            price = price,
-                            category = category.trim(),
-                            sellerName = sellerName.trim().ifBlank { DEFAULT_SELLER_NAME }
-                        )
-                    } else {
-                        gift
-                    }
-                }
-            )
+        imageUrl: String
+    ): GiftActionResult {
+        val existing = mutableState.value.gifts.firstOrNull { it.id == id }
+            ?: return GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
+        if (actor.role != UserRole.ADMIN && !existing.isOwnedBy(actor)) {
+            return GiftActionResult.Failure(GiftAccessError.NOT_THE_OWNER)
         }
+        val updated = existing.copy(
+            name = name.trim(),
+            description = description.trim(),
+            price = price,
+            category = category.trim(),
+            imageUrl = imageUrl.trim()
+        )
+        commit { state ->
+            state.copy(gifts = state.gifts.map { gift -> if (gift.id == id) updated else gift })
+        }
+        return GiftActionResult.Success(updated)
     }
 
-    override fun deleteGift(id: String) {
-        commit { state ->
-            state.copy(gifts = state.gifts.filterNot { it.id == id })
+    override fun deactivateGift(actor: GiftActor, id: String): GiftActionResult {
+        val existing = mutableState.value.gifts.firstOrNull { it.id == id }
+            ?: return GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
+        if (actor.role != UserRole.ADMIN && !existing.isOwnedBy(actor)) {
+            return GiftActionResult.Failure(GiftAccessError.NOT_THE_OWNER)
         }
+        commit { state -> state.copy(gifts = state.gifts.filterNot { it.id == id }) }
+        return GiftActionResult.Success(existing)
     }
+
+    /** True for the seller account that created the row, or for the demo rows it owns by name. */
+    private fun Gift.isOwnedBy(actor: GiftActor): Boolean =
+        actor.role == UserRole.SELLER &&
+            (sellerId == actor.userId || (sellerId == null && sellerName == actor.name))
 
     override fun addDiscountCode(code: String, percent: Int, expiryDate: LocalDate): Boolean {
         val normalized = code.trim().uppercase()
@@ -258,13 +276,16 @@ class InMemoryAppRepository(
         }
     }
 
-    override fun updateOrderStatus(orderId: String, status: OrderStatus) {
+    override fun updateOrderStatus(actor: GiftActor, orderId: String, status: OrderStatus): Boolean {
+        val order = mutableState.value.orders.firstOrNull { it.id == orderId } ?: return false
+        if (actor.role != UserRole.ADMIN && !order.gift.isOwnedBy(actor)) return false
         commit { state ->
             state.copy(
-                orders = state.orders.map { order ->
-                    if (order.id == orderId) order.copy(status = status) else order
+                orders = state.orders.map { row ->
+                    if (row.id == orderId) row.copy(status = status) else row
                 }
             )
         }
+        return true
     }
 }

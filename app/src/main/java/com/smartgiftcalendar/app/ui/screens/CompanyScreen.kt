@@ -424,6 +424,11 @@ private fun CompanyGiftOption(gift: Gift, selected: Boolean, onClick: () -> Unit
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = gift.name, style = MaterialTheme.typography.titleSmall)
                 Text(
+                    text = stringResource(R.string.seller_listed_by, gift.sellerName),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
                     text = gift.price.toToman(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary

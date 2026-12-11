@@ -31,6 +31,10 @@ import com.smartgiftcalendar.app.data.local.entity.Person
 import com.smartgiftcalendar.app.data.local.entity.Reminder
 import com.smartgiftcalendar.app.data.local.entity.User
 import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME_SQL
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_EMAIL
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_NAME
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_PASSWORD
+import com.smartgiftcalendar.app.data.model.ROLE_SELLER
 
 /** The app's Room database. Created once per process through [getInstance]. */
 @Database(
@@ -48,7 +52,7 @@ import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME_SQL
         InviteRegistrationEntity::class,
         PanelProfileEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -82,7 +86,7 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addCallback(SeedCallback())
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -156,6 +160,69 @@ abstract class AppDatabase : RoomDatabase() {
                 database.execSQL(
                     "ALTER TABLE `gifts` ADD COLUMN `seller_name` TEXT NOT NULL " +
                         "DEFAULT $DEFAULT_SELLER_NAME_SQL"
+                )
+            }
+        }
+
+        /**
+         * Version 5 adds the owning seller account to every gift.
+         *
+         * SQLite cannot add a foreign key with `ALTER TABLE`, so the table is rebuilt and copied,
+         * which keeps every row, price and image. The seeded seller account is created when it is
+         * missing and existing catalogue rows are attributed to it.
+         */
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `gifts_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `description` TEXT NOT NULL, " +
+                        "`price` INTEGER NOT NULL, `image_url` TEXT NOT NULL, " +
+                        "`category` TEXT NOT NULL, " +
+                        "`seller_name` TEXT NOT NULL DEFAULT $DEFAULT_SELLER_NAME_SQL, " +
+                        "`seller_id` INTEGER, `active` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`seller_id`) REFERENCES `users`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL)"
+                )
+                database.execSQL(
+                    "INSERT INTO `gifts_new` " +
+                        "(`id`, `name`, `description`, `price`, `image_url`, `category`, " +
+                        "`seller_name`, `active`) " +
+                        "SELECT `id`, `name`, `description`, `price`, `image_url`, `category`, " +
+                        "`seller_name`, `active` FROM `gifts`"
+                )
+                database.execSQL("DROP TABLE `gifts`")
+                database.execSQL("ALTER TABLE `gifts_new` RENAME TO `gifts`")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_gifts_seller_id` ON `gifts` (`seller_id`)"
+                )
+
+                // Existing installs never run the seeder again, so the seller account is added
+                // here. A fresh database already has it from DatabaseSeeder.
+                database.query(
+                    "SELECT id FROM users WHERE email = ?",
+                    arrayOf(DEMO_SELLER_EMAIL)
+                ).use { cursor ->
+                    if (!cursor.moveToFirst()) {
+                        val hashed = PasswordHasher.hash(DEMO_SELLER_PASSWORD)
+                        database.execSQL(
+                            "INSERT INTO users (name, email, password_hash, salt, role, created_at) " +
+                                "VALUES (?, ?, ?, ?, ?, ?)",
+                            arrayOf<Any>(
+                                DEMO_SELLER_NAME,
+                                DEMO_SELLER_EMAIL,
+                                hashed.hash,
+                                hashed.salt,
+                                ROLE_SELLER,
+                                System.currentTimeMillis()
+                            )
+                        )
+                    }
+                }
+                database.execSQL(
+                    "UPDATE gifts SET seller_id = " +
+                        "(SELECT id FROM users WHERE email = ?)",
+                    arrayOf<Any>(DEMO_SELLER_EMAIL)
                 )
             }
         }

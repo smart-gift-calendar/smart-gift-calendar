@@ -32,6 +32,7 @@
     <string name="role_user">کاربر عادی</string>
     <string name="role_admin">مدیر فروشگاه</string>
     <string name="role_company">مدیر شرکت</string>
+    <string name="role_seller">فروشنده</string>
 
     <!-- Dashboard -->
     <string name="dashboard">داشبورد</string>
@@ -161,22 +162,43 @@
     <string name="discount_code_item">%1$s — %2$s٪</string>
     <string name="expiry_date_label">تاریخ انقضا: %1$s</string>
 
-    <!-- Seller catalogue: a service inside the three panels, not a fourth panel -->
-    <string name="seller_area">ثبت هدیه توسط فروشنده</string>
-    <string name="seller_title">هدیه‌های من</string>
-    <string name="seller_subtitle">گل، شکلات یا هر هدیه دیگری را با قیمت ثبت کنید تا در فروشگاه نمایش داده شود.</string>
-    <string name="seller_info">این بخش یک سرویس داخل حساب شماست؛ تعداد پنل‌های برنامه همان سه پنل کاربر، مدیر و سازمان است.</string>
-    <string name="seller_summary">%1$s هدیه ثبت‌شده · ارزش فهرست %2$s</string>
-    <string name="seller_add_gift">ثبت هدیه جدید</string>
-    <string name="seller_edit_gift">ویرایش هدیه من</string>
+    <!-- Seller panel: the home of the seller role -->
+    <string name="seller_area">پنل فروشنده</string>
+    <string name="seller_title">پنل فروشنده</string>
+    <string name="seller_subtitle">محصول‌های خود را ثبت و سفارش‌هایشان را پیش ببرید.</string>
+    <string name="seller_tab_dashboard">داشبورد</string>
+    <string name="seller_tab_products">محصول‌ها</string>
+    <string name="seller_tab_orders">سفارش‌ها</string>
+    <string name="seller_greeting">سلام، %1$s</string>
+    <string name="seller_dashboard_hint">محصول تازه اضافه کنید و وضعیت سفارش‌ها را از «در انتظار» تا «تحویل شده» پیش ببرید.</string>
+    <string name="seller_kpi_products">محصولات من</string>
+    <string name="seller_kpi_active">فعال</string>
+    <string name="seller_kpi_orders">سفارش‌های محصولات من</string>
+    <string name="seller_kpi_sales">جمع فروش</string>
+    <string name="seller_recent_orders">سفارش‌های اخیر</string>
+    <string name="seller_add_gift">افزودن محصول</string>
+    <string name="seller_edit_gift">ویرایش محصول</string>
     <string name="seller_seller_name">نام فروشنده</string>
     <string name="seller_category">دستهٔ هدیه</string>
-    <string name="seller_my_gifts">فهرست هدیه‌های من</string>
-    <string name="seller_empty">هنوز هدیه‌ای ثبت نکرده‌اید. اولین گل یا هدیه خود را اضافه کنید.</string>
-    <string name="seller_invalid_error">نام، توضیحات، نام فروشنده و قیمت معتبر وارد کنید.</string>
-    <string name="seller_saved">هدیه شما در فروشگاه ثبت شد.</string>
-    <string name="seller_updated">هدیه شما به‌روزرسانی شد.</string>
+    <string name="seller_my_products">محصول‌های من</string>
+    <string name="seller_my_orders">سفارش‌های محصولات من</string>
+    <string name="seller_empty">هنوز محصولی ثبت نکرده‌اید. اولین محصول خود را اضافه کنید.</string>
+    <string name="seller_no_orders">هنوز سفارشی برای محصولات شما ثبت نشده است.</string>
+    <string name="seller_invalid_error">نام، توضیحات و قیمت معتبر وارد کنید.</string>
+    <string name="seller_price_hint">ارقام فارسی هم پذیرفته می‌شوند.</string>
+    <string name="seller_saved">محصول شما در فروشگاه ثبت شد.</string>
+    <string name="seller_updated">محصول شما به‌روزرسانی شد.</string>
     <string name="seller_listed_by">فروشنده: %1$s</string>
+    <string name="seller_deactivate">غیرفعال کردن</string>
+    <string name="seller_active_badge">فعال</string>
+    <string name="seller_photo">عکس محصول</string>
+    <string name="seller_pick_photo">انتخاب عکس</string>
+    <string name="seller_change_photo">تغییر عکس</string>
+    <string name="seller_image_selected">عکس انتخاب شد.</string>
+    <string name="seller_image_error">خواندن عکس ممکن نشد. عکس دیگری را امتحان کنید.</string>
+    <string name="seller_only_error">فقط فروشنده می‌تواند محصول بسازد یا تغییر دهد.</string>
+    <string name="seller_not_owner_error">این محصول به فروشندهٔ دیگری تعلق دارد.</string>
+    <string name="seller_not_found_error">این محصول دیگر موجود نیست.</string>
 
     <!-- Gift categories shown in the seller form -->
     <string name="category_flowers">گل و گیاه</string>
@@ -231,6 +253,8 @@
     <string name="panel_admin_subtitle">مدیریت سفارش‌ها، هدیه‌ها و کدهای تخفیف</string>
     <string name="panel_company_title">پنل سازمان</string>
     <string name="panel_company_subtitle">ثبت مناسبت کارکنان و سفارش هدیه سازمانی</string>
+    <string name="panel_seller_title">پنل فروشنده</string>
+    <string name="panel_seller_subtitle">مدیریت محصول‌های من و سفارش‌های آن‌ها</string>
 
     <!-- Dashboard additions -->
     <string name="dash_greeting">سلام، %1$s</string>
@@ -251,12 +275,13 @@
     <string name="percent_off">%1$s٪ تخفیف</string>
     <string name="discount_code_exists">این کد تخفیف قبلاً ساخته شده است.</string>
 
-    <!-- Demo accounts: one tap opens each of the three panels -->
+    <!-- Demo accounts: one tap opens each of the four panels -->
     <string name="login_demo_title">ورود سریع نمایشی</string>
-    <string name="login_demo_hint">یکی از سه پنل را انتخاب کنید تا اطلاعات ورود پر شود.</string>
+    <string name="login_demo_hint">یکی از چهار پنل را انتخاب کنید تا اطلاعات ورود پر شود.</string>
     <string name="demo_user">کاربر</string>
     <string name="demo_admin">مدیر</string>
     <string name="demo_company">سازمان</string>
+    <string name="demo_seller">فروشنده</string>
 
     <!-- Jalali month names, Farvardin first -->
     <string-array name="jalali_months">

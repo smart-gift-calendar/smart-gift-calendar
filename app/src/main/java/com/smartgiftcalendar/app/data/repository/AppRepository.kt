@@ -1,5 +1,6 @@
 package com.smartgiftcalendar.app.data.repository
 
+import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.model.BirthdayEntry
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.CompanyEvent
@@ -28,6 +29,29 @@ data class AppState(
     val companyEvents: List<CompanyEvent> = emptyList(),
     val inviteRegistrations: List<InviteRegistration> = emptyList()
 )
+
+/** Who asks the repository to change the catalogue. */
+data class GiftActor(
+    val userId: String?,
+    val role: UserRole,
+    val name: String
+)
+
+/** Why a catalogue change was refused. The message is stable, so tests and UI can match it. */
+enum class GiftAccessError {
+    /** The caller's role may not add gifts. */
+    NOT_A_SELLER,
+    /** A seller tried to change a gift owned by another seller. */
+    NOT_THE_OWNER,
+    /** The gift no longer exists. */
+    NOT_FOUND
+}
+
+/** Result of a catalogue change, with the updated row on success. */
+sealed interface GiftActionResult {
+    data class Success(val gift: Gift) : GiftActionResult
+    data class Failure(val error: GiftAccessError) : GiftActionResult
+}
 
 /**
  * The calendar, shop, admin and organization use cases in one contract.
@@ -62,32 +86,37 @@ interface AppRepository {
     fun registerThroughInvite(name: String, inviteCode: String, birthday: LocalDate): Boolean
 
     /**
-     * Adds a catalogue item. [sellerName] lets a user list gifts such as flowers with a price,
-     * while [category] is the stored key of a [com.smartgiftcalendar.app.data.model.GiftCategory].
+     * Adds a catalogue item. Only a seller or an admin may add one; a seller owns the new row and
+     * an admin adds it to the built-in shop catalogue.
      */
     fun addGift(
+        actor: GiftActor,
         name: String,
         description: String,
         price: Long,
         category: String = "",
-        sellerName: String = DEFAULT_SELLER_NAME
-    )
+        imageUrl: String = ""
+    ): GiftActionResult
 
+    /** Edits a gift; a seller may edit only their own row, an admin may edit any row. */
     fun updateGift(
+        actor: GiftActor,
         id: String,
         name: String,
         description: String,
         price: Long,
         category: String = "",
-        sellerName: String = DEFAULT_SELLER_NAME
-    )
+        imageUrl: String = ""
+    ): GiftActionResult
 
-    fun deleteGift(id: String)
+    /** Hides a gift from the shop; a seller may deactivate only their own row. */
+    fun deactivateGift(actor: GiftActor, id: String): GiftActionResult
 
     /** Returns false for an invalid or duplicate code. */
     fun addDiscountCode(code: String, percent: Int, expiryDate: LocalDate): Boolean
 
-    fun updateOrderStatus(orderId: String, status: OrderStatus)
+    /** Moves an order along; a seller may touch only orders that contain their own gift. */
+    fun updateOrderStatus(actor: GiftActor, orderId: String, status: OrderStatus): Boolean
 
     /** Restores the seeded demo snapshot and overwrites the saved one. */
     fun resetDemoData()

@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.cash.paparazzi.Paparazzi
 import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
+import com.smartgiftcalendar.app.data.repository.GiftAccessError
+import com.smartgiftcalendar.app.data.repository.GiftActionResult
 import com.smartgiftcalendar.app.ui.MainScaffoldShell
 import com.smartgiftcalendar.app.ui.auth.LoginUiState
 import com.smartgiftcalendar.app.ui.auth.SignUpUiState
@@ -19,6 +21,7 @@ import com.smartgiftcalendar.app.ui.screens.CompanyScreen
 import com.smartgiftcalendar.app.ui.screens.DashboardScreen
 import com.smartgiftcalendar.app.ui.screens.InviteScreen
 import com.smartgiftcalendar.app.ui.screens.LoginScreen
+import com.smartgiftcalendar.app.ui.screens.SellerScreen
 import com.smartgiftcalendar.app.ui.screens.ShopScreen
 import com.smartgiftcalendar.app.ui.screens.SignUpScreen
 import com.smartgiftcalendar.app.ui.theme.SmartGiftCalendarTheme
@@ -43,6 +46,7 @@ class ScreenshotTests {
     private val user = SessionUser(1, "سارا محمدی", UserRole.USER)
     private val admin = SessionUser(2, "امیر رضایی", UserRole.ADMIN)
     private val company = SessionUser(3, "شرکت آفتاب", UserRole.COMPANY)
+    private val seller = SessionUser(4, "فروشنده نمایشی", UserRole.SELLER)
 
     @Test
     fun loginScreen() {
@@ -126,6 +130,20 @@ class ScreenshotTests {
         }
     }
 
+    @Test
+    fun sellerScreen() {
+        snapshot {
+            SellerScreen(
+                uiState = ScreenshotFixtures.seller,
+                onSaveGift = { _, _, _, _, _, _ ->
+                    GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
+                },
+                onDeactivateGift = { GiftActionResult.Failure(GiftAccessError.NOT_FOUND) },
+                onAdvanceOrder = { _, _ -> true }
+            )
+        }
+    }
+
     // Main scaffold with the bars for each role; the navigation host is not part of the shell.
     private fun scaffoldSnapshot(user: SessionUser) {
         snapshot {
@@ -160,6 +178,29 @@ class ScreenshotTests {
     @Test
     fun mainScaffoldCompany() {
         scaffoldSnapshot(company)
+    }
+
+    @Test
+    fun mainScaffoldSeller() {
+        snapshot {
+            MainScaffoldShell(
+                user = seller,
+                selectedRoute = "seller",
+                onTabSelected = {},
+                onLogout = {}
+            ) { innerPadding ->
+                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    SellerScreen(
+                        uiState = ScreenshotFixtures.seller,
+                        onSaveGift = { _, _, _, _, _, _ ->
+                            GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
+                        },
+                        onDeactivateGift = { GiftActionResult.Failure(GiftAccessError.NOT_FOUND) },
+                        onAdvanceOrder = { _, _ -> true }
+                    )
+                }
+            }
+        }
     }
 
     @Test

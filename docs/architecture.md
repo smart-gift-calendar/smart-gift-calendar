@@ -65,7 +65,7 @@ com.smartgiftcalendar.app
 
 `AppDestinations` تنها جدول مجاز برای مسیرهاست: نوار پایین، میان‌برهای داشبورد، عنوان صفحه و نگهبان ناوبری همگی از همان جدول می‌خوانند. `MainScaffold` پیش از باز کردن مسیرهای مدیریتی و سازمانی، نقش را دوباره بررسی می‌کند.
 
-**سرویس فروشنده:** مسیر `seller` در `AppDestinations` تعریف شده اما در `tabsFor` هیچ نقشی نیست؛ فقط `canOpenSeller` آن را برای هر سه نقش مجاز می‌کند و از منوی حساب باز می‌شود. این کار تضمین می‌کند تعداد پنل‌ها همان سه پنل بماند. `SellerViewModel` هدیه‌های متعلق به نام حساب جاری را نشان می‌دهد و از همان `AppRepository.addGift/updateGift/deleteGift` استفاده می‌کند.
+**پنل فروشنده:** مسیر `seller` در `AppDestinations.tabsFor` فقط برای نقش `SELLER` برمی‌گردد و `canOpenSeller` برای سه نقش دیگر `false` است، پس گارد ناوبری آن را می‌بندد. `SellerViewModel` محصول‌های متعلق به `seller_id` حساب جاری (یا ردیف‌های نمایشی با نام فروشنده) را نشان می‌دهد و از `AppRepository.addGift/updateGift/deactivateGift` استفاده می‌کند. قواعد دسترسی در خود مخزن با `GiftActor` و `GiftAccessError` بررسی می‌شوند، نه فقط در UI.
 
 ## ۴. جریان داده
 
@@ -76,7 +76,7 @@ com.smartgiftcalendar.app
 
 هیچ صفحه‌ای لیست سراسری قابل تغییر نمی‌خواند؛ به همین دلیل تست‌ها می‌توانند یک `AppState` ثابت بسازند.
 
-**جریان ثبت هدیه توسط فروشنده:** `SellerScreen` فرم را به `SellerViewModel.saveGift` می‌فرستد؛ ViewModel همان `addGift` یا `updateGift` مخزن را با `category` و `sellerName` صدا می‌زند. `AppState.gifts` به‌روز می‌شود و چون `ShopViewModel` و `AdminViewModel` به همان `StateFlow` مشترک‌اند، هدیهٔ تازه بلافاصله در فروشگاه کاربر و کاتالوگ مدیر دیده می‌شود؛ نیازی به همگام‌سازی جداگانه نیست.
+**جریان ثبت محصول توسط فروشنده:** `SellerScreen` فرم را به `SellerViewModel.saveGift` می‌فرستد؛ ViewModel همان `addGift` یا `updateGift` مخزن را با `GiftActor` حساب جاری صدا می‌زند. عکس با Photo Picker انتخاب و با `ProductImageStore` به JPEG کوچک در حافظهٔ خصوصی اپ تبدیل می‌شود؛ مسیرش در `image_url` می‌ماند و `GiftImage` آن را نشان می‌دهد. `AppState.gifts` به‌روز می‌شود و چون `ShopViewModel` و `AdminViewModel` به همان `StateFlow` مشترک‌اند، محصول تازه بلافاصله در فروشگاه کاربر و کاتالوگ مدیر دیده می‌شود.
 
 ## ۵. تقویم و زبان
 

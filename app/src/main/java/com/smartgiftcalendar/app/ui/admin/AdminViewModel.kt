@@ -7,6 +7,7 @@ import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.repository.AppRepository
+import com.smartgiftcalendar.app.data.repository.GiftActor
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -22,7 +23,10 @@ data class AdminUiState(
 )
 
 /** The shop admin panel: order pipeline, gift catalogue and discount codes. */
-class AdminViewModel(private val repository: AppRepository) : ViewModel() {
+class AdminViewModel(
+    private val repository: AppRepository,
+    private val actor: GiftActor
+) : ViewModel() {
 
     val uiState: StateFlow<AdminUiState> = repository.state
         .map { state ->
@@ -43,7 +47,7 @@ class AdminViewModel(private val repository: AppRepository) : ViewModel() {
         )
 
     fun updateStatus(orderId: String, status: OrderStatus) {
-        repository.updateOrderStatus(orderId, status)
+        repository.updateOrderStatus(actor, orderId, status)
     }
 
     fun saveGift(
@@ -55,16 +59,17 @@ class AdminViewModel(private val repository: AppRepository) : ViewModel() {
         sellerName: String
     ) {
         if (id == null) {
-            repository.addGift(name, description, price, category, sellerName)
+            repository.addGift(actor, name, description, price, category)
         } else {
-            repository.updateGift(id, name, description, price, category, sellerName)
+            repository.updateGift(actor, id, name, description, price, category)
         }
     }
 
     fun deleteGift(id: String) {
-        repository.deleteGift(id)
+        repository.deactivateGift(actor, id)
     }
 
     fun createDiscount(code: String, percent: Int, expiryDate: LocalDate): Boolean =
         repository.addDiscountCode(code, percent, expiryDate)
+
 }

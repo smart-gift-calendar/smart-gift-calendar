@@ -4,6 +4,7 @@ import com.smartgiftcalendar.app.data.model.BirthdayEntry
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.CompanyEvent
 import com.smartgiftcalendar.app.data.model.CompanyEventType
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.Order
@@ -25,37 +26,42 @@ object DemoData {
             description = "گل تازه فصلی، دسته‌شده با روبان",
             price = 3_500_000,
             category = "flowers",
-            sellerName = "گلستان بهار"
+            sellerName = DEMO_SELLER_NAME
         )
         val chocolates = Gift(
             name = "جعبه شکلات",
             description = "شکلات‌های ممتاز با طعم‌های متنوع",
             price = 2_400_000,
-            category = "sweets"
+            category = "sweets",
+            sellerName = DEMO_SELLER_NAME
         )
         val watch = Gift(
             name = "ساعت هوشمند",
             description = "پیگیری فعالیت روزانه و اعلان‌ها",
             price = 12_000_000,
-            category = "electronics"
+            category = "electronics",
+            sellerName = DEMO_SELLER_NAME
         )
         val books = Gift(
             name = "ست کتاب",
             description = "مجموعه‌ای از رمان‌های پرفروش",
             price = 4_500_000,
-            category = "books"
+            category = "books",
+            sellerName = DEMO_SELLER_NAME
         )
         val perfume = Gift(
             name = "ست عطر",
             description = "ادوپرفیوم همراه با لوسیون هم‌خانواده",
             price = 6_800_000,
-            category = "beauty"
+            category = "beauty",
+            sellerName = DEMO_SELLER_NAME
         )
         val giftCard = Gift(
             name = "کارت هدیه",
             description = "تا خودش هدیه دلخواهش را انتخاب کند",
             price = 5_000_000,
-            category = "voucher"
+            category = "voucher",
+            sellerName = DEMO_SELLER_NAME
         )
 
         return AppState(
