@@ -36,6 +36,23 @@ jobs:
         id: tests
         run: gradle testDebugUnitTest verifyPaparazziDebug --stacktrace
 
+      # Temporary: put the failing test details in the public run summary, so the branch can be
+      # checked without account access to the logs.
+      - name: Collect failure details
+        if: failure()
+        run: |
+          {
+            echo "## Failed checks"
+            for f in $(find app/build/test-results -name '*.xml' 2>/dev/null); do
+              if grep -q '<failure' "$f"; then
+                echo "### $f"
+                sed -n '1,400p' "$f"
+              fi
+            done
+            echo "### Paparazzi failures"
+            ls -R app/build/paparazzi/failures 2>/dev/null | head -80
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # Paparazzi writes a diff image per changed snapshot here, so a failure can be inspected.
       - name: Upload screenshot diffs
         if: failure() && steps.tests.conclusion == 'failure'
