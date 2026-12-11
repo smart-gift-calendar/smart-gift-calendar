@@ -1,9 +1,9 @@
 ## Failed checks
 ### app/build/test-results/testDebugUnitTest/TEST-com.smartgiftcalendar.app.ScreenshotTests.xml
 <?xml version="1.0" encoding="UTF-8"?>
-<testsuite name="com.smartgiftcalendar.app.ScreenshotTests" tests="16" skipped="0" failures="5" errors="0" timestamp="2026-12-11T13:53:30" hostname="runnervm5g69j" time="5.881">
+<testsuite name="com.smartgiftcalendar.app.ScreenshotTests" tests="16" skipped="0" failures="5" errors="0" timestamp="2026-12-11T13:56:45" hostname="runnervm5g69j" time="5.049">
   <properties/>
-  <testcase name="loginScreenError" classname="com.smartgiftcalendar.app.ScreenshotTests" time="3.857">
+  <testcase name="loginScreenError" classname="com.smartgiftcalendar.app.ScreenshotTests" time="3.268">
     <failure message="java.lang.AssertionError: Images differ (by 0.321886%) - see details in file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/delta-com.smartgiftcalendar.app_ScreenshotTests_loginScreenError.png&#10;Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreenError.png&#10;Run the following command to accept the changes:&#10;mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreenError.png /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_loginScreenError.png" type="java.lang.AssertionError">java.lang.AssertionError: Images differ (by 0.321886%) - see details in file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/delta-com.smartgiftcalendar.app_ScreenshotTests_loginScreenError.png
 Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreenError.png
 Run the following command to accept the changes:
@@ -65,8 +65,8 @@ mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
 </failure>
   </testcase>
-  <testcase name="signUpScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.175"/>
-  <testcase name="shopScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.294">
+  <testcase name="signUpScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.222"/>
+  <testcase name="shopScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.241">
     <failure message="java.lang.AssertionError: Images differ (by 2.469017%) - see details in file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/delta-com.smartgiftcalendar.app_ScreenshotTests_shopScreen.png&#10;Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_shopScreen.png&#10;Run the following command to accept the changes:&#10;mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_shopScreen.png /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_shopScreen.png" type="java.lang.AssertionError">java.lang.AssertionError: Images differ (by 2.469017%) - see details in file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/delta-com.smartgiftcalendar.app_ScreenshotTests_shopScreen.png
 Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_shopScreen.png
 Run the following command to accept the changes:
@@ -128,7 +128,7 @@ mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
 </failure>
   </testcase>
-  <testcase name="mainScaffoldSeller" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.153">
+  <testcase name="mainScaffoldSeller" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.115">
     <failure message="java.lang.AssertionError: File /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_mainScaffoldSeller.png does not exist" type="java.lang.AssertionError">java.lang.AssertionError: File /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_mainScaffoldSeller.png does not exist
 	at app.cash.paparazzi.SnapshotVerifier$newFrameHandler$1.handle(SnapshotVerifier.kt:60)
 	at app.cash.paparazzi.Paparazzi$apply$1.evaluate$lambda$0(Paparazzi.kt:73)
@@ -186,11 +186,11 @@ mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
 </failure>
   </testcase>
-  <testcase name="dashboardCompany" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.134"/>
-  <testcase name="dashboardUser" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.12"/>
-  <testcase name="adminScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.123"/>
-  <testcase name="mainScaffoldAdmin" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.119"/>
-  <testcase name="sellerScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.065">
+  <testcase name="dashboardCompany" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.116"/>
+  <testcase name="dashboardUser" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.114"/>
+  <testcase name="adminScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.103"/>
+  <testcase name="mainScaffoldAdmin" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.114"/>
+  <testcase name="sellerScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.055">
     <failure message="java.lang.AssertionError: File /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_sellerScreen.png does not exist" type="java.lang.AssertionError">java.lang.AssertionError: File /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_sellerScreen.png does not exist
 	at app.cash.paparazzi.SnapshotVerifier$newFrameHandler$1.handle(SnapshotVerifier.kt:60)
 	at app.cash.paparazzi.Paparazzi$apply$1.evaluate$lambda$0(Paparazzi.kt:73)
@@ -248,13 +248,13 @@ mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi
 	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
 </failure>
   </testcase>
-  <testcase name="dashboardAdmin" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.129"/>
-  <testcase name="mainScaffoldCompany" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.111"/>
-  <testcase name="mainScaffoldUser" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.114"/>
-  <testcase name="inviteScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.111"/>
-  <testcase name="calendarScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.101"/>
-  <testcase name="companyScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.094"/>
-  <testcase name="loginScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.178">
+  <testcase name="dashboardAdmin" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.09"/>
+  <testcase name="mainScaffoldCompany" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.099"/>
+  <testcase name="mainScaffoldUser" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.104"/>
+  <testcase name="inviteScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.097"/>
+  <testcase name="calendarScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.087"/>
+  <testcase name="companyScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.084"/>
+  <testcase name="loginScreen" classname="com.smartgiftcalendar.app.ScreenshotTests" time="0.134">
     <failure message="java.lang.AssertionError: Images differ (by 0.484274%) - see details in file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/delta-com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png&#10;Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png&#10;Run the following command to accept the changes:&#10;mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png" type="java.lang.AssertionError">java.lang.AssertionError: Images differ (by 0.484274%) - see details in file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/delta-com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png
 Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png
 Run the following command to accept the changes:
@@ -329,37 +329,37 @@ Thumbnail for current rendering stored at file:///home/runner/work/smart-gift-ca
 Run the following command to accept the changes:
 mv /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/build/paparazzi/failures/com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png /home/runner/work/smart-gift-calendar/smart-gift-calendar/app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_loginScreen.png
 ]]></system-out>
-  <system-err><![CDATA[Dec 11, 2026 1:53:33 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+  <system-err><![CDATA[Dec 11, 2026 1:56:47 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:34 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:48 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:34 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:34 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:49 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:50 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:50 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:35 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:50 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:36 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:50 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:36 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:50 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
-Dec 11, 2026 1:53:36 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
+Dec 11, 2026 1:56:50 PM app.cash.paparazzi.internal.PaparazziLogger logAndroidFramework
 INFO: Settings [3]: Can't get key animator_duration_scale from content://settings/global
 ]]></system-err>
 </testsuite>
