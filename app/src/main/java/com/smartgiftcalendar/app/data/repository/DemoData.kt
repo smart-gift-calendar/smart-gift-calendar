@@ -19,6 +19,27 @@ import java.time.LocalDate
  */
 object DemoData {
 
+    /**
+     * Starting state for one signed-in account.
+     *
+     * The catalogue and discount codes are shared by every account, but birthdays, orders, company
+     * events, invites and the profile start empty. A new account therefore never inherits another
+     * account's personal demo data. The store reconciles the shared lists by content, so different
+     * UUIDs on each call still map to the same gift rows.
+     */
+    fun accountState(
+        name: String,
+        inviteCode: String,
+        today: LocalDate = LocalDate.now()
+    ): AppState {
+        val shared = initialState(today)
+        return AppState(
+            profile = UserProfile(name = name, inviteCode = inviteCode),
+            gifts = shared.gifts,
+            discountCodes = shared.discountCodes
+        )
+    }
+
     fun initialState(today: LocalDate = LocalDate.now()): AppState {
         val flowers = Gift(
             name = "دسته گل رز",

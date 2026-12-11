@@ -45,7 +45,8 @@ class MainActivity : ComponentActivity() {
     private fun showDueReminders() {
         // Restoring the saved panels runs in the background, so wait for it off the main thread.
         lifecycleScope.launch {
-            val repository = appContainer.appRepository
+            val user = appContainer.authRepository.session.first() ?: return@launch
+            val repository = appContainer.repositoryFactory.forUser(user)
             repository.isRestored.first { it }
             ReminderNotifier.showDueReminders(
                 context = this@MainActivity,

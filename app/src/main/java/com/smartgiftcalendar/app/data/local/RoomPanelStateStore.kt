@@ -1,7 +1,9 @@
 package com.smartgiftcalendar.app.data.local
 
 import androidx.room.withTransaction
+import com.smartgiftcalendar.app.data.local.entity.Gift as GiftEntity
 import com.smartgiftcalendar.app.data.model.Gift
+import com.smartgiftcalendar.app.data.model.UserProfile
 import com.smartgiftcalendar.app.data.repository.AppState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -9,37 +11,44 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import java.util.concurrent.Executors
 
 /**
- * Room-backed [AppStateStore] that writes the panels as normalized rows instead of one JSON blob.
+ * Room-backed [AppStateStore] scoped to one signed-in account.
  *
- * Birthdays live in `persons`, gifts in `gifts`, orders in `orders`, discount codes in
- * `discount_codes`, and the organization profile, company events and invite registrations in their
- * own tables. A save rewrites those rows in one transaction so the tables always match the
- * in-memory snapshot; orders keep the gift row they were placed with, and a gift that is removed
- * from the catalogue is archived (`active = 0`) while its orders still reference it.
+ * Birthdays, the profile, orders, company events and invite registrations are read and written
+ * only for [ownerId], so two accounts can never replace each other's rows. The gift catalogue and
+ * discount codes are shared by every account: they are reconciled by content/code instead of being
+ * deleted and recreated, which keeps order history pointing at the same gift rows.
  *
- * [load] is a suspend function and runs on the IO dispatcher, so opening the database and reading
- * the panels never blocks the main thread. Saves are serialized on one writer thread, which keeps
- * two quick taps from writing an older snapshot last.
+ * An admin reads every order (to advance their statuses) but a save only updates the status of
+ * orders that already exist; it never deletes or reassigns another owner's order.
+ *
+ * [load] is a suspend function and runs on the IO dispatcher. Saves are serialized on one writer
+ * thread, and [flush] waits for them, which keeps tests deterministic.
  */
 class RoomPanelStateStore(
     private val database: AppDatabase,
+    private val ownerId: Long,
+    private val initialProfile: UserProfile,
+    private val isAdmin: Boolean = false,
     private val legacyStore: AppStateStore? = null,
     private val clock: () -> Long = System::currentTimeMillis
 ) : AppStateStore {
 
-    private val writer = CoroutineScope(
-        SupervisorJob() + Executors.newSingleThreadExecutor().asCoroutineDispatcher()
-    )
+    private val writerDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
+    private val writer = CoroutineScope(SupervisorJob() + writerDispatcher)
 
     override suspend fun load(): AppState? = withContext(Dispatchers.IO) {
+        // A reload must observe every write queued before it, so drain the writer first.
+        withContext(writerDispatcher) { }
         val stored = database.withTransaction { readState() }
         if (stored != null) return@withContext stored
 
-        // First launch after the SharedPreferences build: import that snapshot once.
-        val legacy = legacyStore?.load() ?: return@withContext null
+        // Only the oldest account inherits the pre-Room SharedPreferences snapshot. Newer
+        // accounts must never start with somebody else's personal data.
+        val legacy = loadLegacySnapshot() ?: return@withContext null
         writeState(legacy)
         legacy
     }
@@ -50,28 +59,45 @@ class RoomPanelStateStore(
         }
     }
 
-    /** Reads every panel table; null means this database has not been written by the app yet. */
+    /** Waits until every queued [save] has finished; intended for tests and shutdown. */
+    suspend fun flush() {
+        withContext(writerDispatcher) { }
+    }
+
+    /** Reads this account's rows plus the shared catalogue; null means there is nothing yet. */
     private suspend fun readState(): AppState? {
-        val profile = database.panelProfileDao().get() ?: return null
+        val profile = database.panelProfileDao().getByOwner(ownerId)
         val giftRows = database.giftDao().getAll()
         val giftsById = giftRows.associate { row -> row.id to row.toModel() }
-        val orders = database.orderDao().getAll().mapNotNull { row ->
-            giftsById[row.giftId]?.let { gift -> row.toModel(gift) }
+        val orderRows = if (isAdmin) {
+            database.orderDao().getAll()
+        } else {
+            database.orderDao().getByOwner(ownerId)
+        }
+        val persons = database.personDao().getAllByOwner(ownerId)
+        val companyEvents = database.companyEventDao().getByOwner(ownerId)
+        val invites = database.inviteRegistrationDao().getByOwner(ownerId)
+        val discountCodes = database.discountCodeDao().getAll()
+
+        if (profile == null && giftRows.isEmpty() && orderRows.isEmpty() && persons.isEmpty() &&
+            companyEvents.isEmpty() && invites.isEmpty() && discountCodes.isEmpty()
+        ) {
+            return null
         }
 
         return AppState(
-            profile = profile.toModel(),
-            birthdays = database.personDao().getAll().map { it.toModel() },
+            profile = profile?.toModel() ?: initialProfile,
+            birthdays = persons.map { it.toModel() },
             // Archived gifts stay in the table for order history but leave the shop.
             gifts = giftRows.filter { it.active }.mapNotNull { giftsById[it.id] },
-            orders = orders,
-            discountCodes = database.discountCodeDao().getAll().map { it.toModel() },
-            companyEvents = database.companyEventDao().getAll().map { it.toModel() },
-            inviteRegistrations = database.inviteRegistrationDao().getAll().map { it.toModel() }
+            orders = orderRows.mapNotNull { row -> giftsById[row.giftId]?.let { row.toModel(it) } },
+            discountCodes = discountCodes.map { it.toModel() },
+            companyEvents = companyEvents.map { it.toModel() },
+            inviteRegistrations = invites.map { it.toModel() }
         )
     }
 
-    /** Replaces the panel tables with [state] in a single transaction. */
+    /** Replaces this account's rows and reconciles the shared catalogue in one transaction. */
     private suspend fun writeState(state: AppState) {
         database.withTransaction {
             val orderDao = database.orderDao()
@@ -81,40 +107,158 @@ class RoomPanelStateStore(
             val eventDao = database.companyEventDao()
             val inviteDao = database.inviteRegistrationDao()
 
-            // Children first: orders reference gifts, persons and discount codes.
-            orderDao.deleteAll()
-            personDao.deleteAll()
-            giftDao.deleteAll()
-            discountDao.deleteAll()
-            eventDao.deleteAll()
-            inviteDao.deleteAll()
+            database.panelProfileDao().upsert(state.profile.toEntity(ownerId))
 
-            database.panelProfileDao().upsert(state.profile.toEntity())
+            val catalogueKeys = state.gifts.mapTo(HashSet()) { it.contentKey() }
+            val orderGiftKeys = state.orders.mapTo(HashSet()) { it.gift.contentKey() }
 
-            // Orders keep the gift they were placed with, even after it leaves the catalogue.
-            // Value equality keeps one row for a gift shared by the catalogue and an order.
-            val giftIds = HashMap<Gift, Long>()
-            state.gifts.forEach { gift -> giftIds[gift] = giftDao.insert(gift.toEntity()) }
+            val existingGifts = giftDao.getAll()
+            val knownGiftRows = HashMap<GiftKey, GiftEntity>()
+            existingGifts.forEach { row ->
+                val key = row.contentKey()
+                if (!knownGiftRows.containsKey(key)) knownGiftRows[key] = row
+            }
+            val giftRowIds = HashMap<GiftKey, Long>()
+
+            suspend fun storeGift(gift: Gift, active: Boolean): Long {
+                val key = gift.contentKey()
+                giftRowIds[key]?.let { return it }
+
+                val existing = knownGiftRows[key]
+                val rowId = if (existing != null) {
+                    if (existing.active != active ||
+                        existing.name != gift.name ||
+                        existing.description != gift.description ||
+                        existing.price != gift.price ||
+                        existing.category != gift.category ||
+                        existing.sellerName != gift.sellerName
+                    ) {
+                        giftDao.update(
+                            existing.copy(
+                                name = gift.name,
+                                description = gift.description,
+                                price = gift.price,
+                                category = gift.category,
+                                sellerName = gift.sellerName,
+                                active = active
+                            )
+                        )
+                    }
+                    existing.id
+                } else {
+                    val inserted = gift.toEntity(active = active)
+                    val id = giftDao.insert(inserted)
+                    knownGiftRows[key] = inserted.copy(id = id)
+                    id
+                }
+                giftRowIds[key] = rowId
+                return rowId
+            }
+
+            // Catalogue gifts first, then gifts that only exist in an order's history.
+            state.gifts.forEach { gift -> storeGift(gift, active = true) }
             state.orders.forEach { order ->
-                if (!giftIds.containsKey(order.gift)) {
-                    giftIds[order.gift] = giftDao.insert(order.gift.toEntity(active = false))
+                storeGift(order.gift, active = order.gift.contentKey() in catalogueKeys)
+            }
+
+            // A gift removed from the catalogue is archived instead of deleted, so old orders keep
+            // a valid foreign key. No order history means the row can safely disappear from the UI.
+            existingGifts.forEach { row ->
+                val key = row.contentKey()
+                if (row.active && key !in catalogueKeys && key !in orderGiftKeys) {
+                    giftDao.update(row.copy(active = false))
                 }
             }
 
-            state.discountCodes.forEach { discountDao.insert(it.toEntity()) }
-
-            // Panel data is app-wide demo data; the owner is the first local account.
-            val ownerId = database.userDao().firstId()
-            if (ownerId != null) {
-                state.birthdays.forEach { personDao.insert(it.toEntity(ownerId)) }
-                state.orders.forEach { order ->
-                    orderDao.insert(order.toEntity(ownerId, giftIds.getValue(order.gift)))
+            val existingCodes = discountDao.getAll()
+                .associateBy { it.code.uppercase(Locale.ROOT) }
+            state.discountCodes.forEach { code ->
+                val key = code.code.uppercase(Locale.ROOT)
+                val existing = existingCodes[key]
+                if (existing == null) {
+                    discountDao.insert(code.toEntity())
+                } else {
+                    // Keep the row id so orders that reference this code stay valid.
+                    discountDao.update(
+                        existing.copy(
+                            percent = code.percent,
+                            expiresAt = code.expiryDate.toString(),
+                            createdBy = code.createdBy,
+                            active = code.active
+                        )
+                    )
+                }
+            }
+            val stateCodeKeys = state.discountCodes
+                .mapTo(HashSet()) { it.code.uppercase(Locale.ROOT) }
+            existingCodes.forEach { (key, row) ->
+                if (row.active && key !in stateCodeKeys) {
+                    discountDao.update(row.copy(active = false))
                 }
             }
 
-            state.companyEvents.forEach { eventDao.insert(it.toEntity()) }
+            // Personal panel data is owned by exactly one account.
+            personDao.deleteByOwner(ownerId)
+            state.birthdays.forEach { personDao.insert(it.toEntity(ownerId)) }
+
+            eventDao.deleteByOwner(ownerId)
+            state.companyEvents.forEach { eventDao.insert(it.toEntity(ownerId)) }
+
             val now = clock()
-            state.inviteRegistrations.forEach { inviteDao.insert(it.toEntity(now)) }
+            inviteDao.deleteByOwner(ownerId)
+            state.inviteRegistrations.forEach { inviteDao.insert(it.toEntity(ownerId, now)) }
+
+            if (isAdmin) {
+                // The admin reads every order to change its status, but a save must never remove
+                // or reassign another account's order.
+                val existingOrders = orderDao.getAll().associateBy { it.id }
+                state.orders.forEach { order ->
+                    val rowId = order.id.toLongOrNull() ?: return@forEach
+                    val existing = existingOrders[rowId] ?: return@forEach
+                    if (existing.status != order.status.name) {
+                        orderDao.updateStatus(rowId, order.status.name)
+                    }
+                }
+            } else {
+                orderDao.deleteByOwner(ownerId)
+                state.orders.forEach { order ->
+                    val giftRowId = giftRowIds[order.gift.contentKey()] ?: return@forEach
+                    orderDao.insert(order.toEntity(ownerId, giftRowId))
+                }
+            }
         }
     }
+
+    /** Imports the SharedPreferences snapshot once, only for the oldest account. */
+    private suspend fun loadLegacySnapshot(): AppState? {
+        val store = legacyStore ?: return null
+        val oldestUserId = database.userDao().firstId() ?: return null
+        if (oldestUserId != ownerId) return null
+        return store.load()
+    }
 }
+
+/** Identity used to reuse a shared catalogue row across accounts and order history. */
+private data class GiftKey(
+    val name: String,
+    val description: String,
+    val price: Long,
+    val category: String,
+    val sellerName: String
+)
+
+private fun Gift.contentKey() = GiftKey(
+    name = name.trim(),
+    description = description.trim(),
+    price = price,
+    category = category.trim(),
+    sellerName = sellerName.trim()
+)
+
+private fun GiftEntity.contentKey() = GiftKey(
+    name = name.trim(),
+    description = description.trim(),
+    price = price,
+    category = category.trim(),
+    sellerName = sellerName.trim()
+)

@@ -48,7 +48,7 @@ import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME_SQL
         InviteRegistrationEntity::class,
         PanelProfileEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -82,7 +82,7 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addCallback(SeedCallback())
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -156,6 +156,144 @@ abstract class AppDatabase : RoomDatabase() {
                 database.execSQL(
                     "ALTER TABLE `gifts` ADD COLUMN `seller_name` TEXT NOT NULL " +
                         "DEFAULT $DEFAULT_SELLER_NAME_SQL"
+                )
+            }
+        }
+
+        /**
+         * Version 5 scopes the personal panel rows to their account.
+         *
+         * `orders` already had `user_id`; it becomes the required `owner_id` foreign key. Company
+         * events, invite registrations and the profile get the same column, so a save for one
+         * signed-in account can no longer read or replace another account's rows. Existing panel
+         * data has no recorded owner, so it is assigned to the oldest account, matching the old
+         * app-wide store and the migration rule in the requirements.
+         *
+         * SQLite cannot add a foreign key with `ALTER TABLE`, so the four tables are recreated and
+         * their rows copied inside the migration transaction.
+         */
+        internal val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                val oldestUserId = database.query(
+                    "SELECT id FROM users ORDER BY id ASC LIMIT 1"
+                ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else 1L }
+
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `orders_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`owner_id` INTEGER NOT NULL, " +
+                        "`person_id` INTEGER, " +
+                        "`gift_id` INTEGER NOT NULL, " +
+                        "`discount_code_id` INTEGER, " +
+                        "`final_price` INTEGER NOT NULL, " +
+                        "`status` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, " +
+                        "`customer_name` TEXT NOT NULL DEFAULT '', " +
+                        "`recipient_name` TEXT NOT NULL DEFAULT '', " +
+                        "`discount_percent` INTEGER NOT NULL DEFAULT 0, " +
+                        "FOREIGN KEY(`owner_id`) REFERENCES `users`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`person_id`) REFERENCES `persons`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL, " +
+                        "FOREIGN KEY(`gift_id`) REFERENCES `gifts`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE RESTRICT, " +
+                        "FOREIGN KEY(`discount_code_id`) REFERENCES `discount_codes`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE SET NULL)"
+                )
+                database.execSQL(
+                    "INSERT INTO `orders_new` (`id`, `owner_id`, `person_id`, `gift_id`, " +
+                        "`discount_code_id`, `final_price`, `status`, `created_at`, " +
+                        "`customer_name`, `recipient_name`, `discount_percent`) " +
+                        "SELECT `id`, $oldestUserId, `person_id`, `gift_id`, " +
+                        "`discount_code_id`, `final_price`, `status`, `created_at`, " +
+                        "`customer_name`, `recipient_name`, `discount_percent` FROM `orders`"
+                )
+                database.execSQL("DROP TABLE `orders`")
+                database.execSQL("ALTER TABLE `orders_new` RENAME TO `orders`")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_orders_owner_id` ON `orders` (`owner_id`)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_orders_person_id` ON `orders` (`person_id`)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_orders_gift_id` ON `orders` (`gift_id`)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_orders_discount_code_id` " +
+                        "ON `orders` (`discount_code_id`)"
+                )
+
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `company_events_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`owner_id` INTEGER NOT NULL, " +
+                        "`company_name` TEXT NOT NULL, " +
+                        "`employee_name` TEXT NOT NULL, " +
+                        "`type` TEXT NOT NULL, " +
+                        "`event_date` TEXT NOT NULL, " +
+                        "FOREIGN KEY(`owner_id`) REFERENCES `users`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                database.execSQL(
+                    "INSERT INTO `company_events_new` (`id`, `owner_id`, `company_name`, " +
+                        "`employee_name`, `type`, `event_date`) " +
+                        "SELECT `id`, $oldestUserId, `company_name`, `employee_name`, " +
+                        "`type`, `event_date` FROM `company_events`"
+                )
+                database.execSQL("DROP TABLE `company_events`")
+                database.execSQL("ALTER TABLE `company_events_new` RENAME TO `company_events`")
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_company_events_owner_id` " +
+                        "ON `company_events` (`owner_id`)"
+                )
+
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `invite_registrations_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`owner_id` INTEGER NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`code` TEXT NOT NULL, " +
+                        "`created_at` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`owner_id`) REFERENCES `users`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                database.execSQL(
+                    "INSERT INTO `invite_registrations_new` (`id`, `owner_id`, `name`, `code`, " +
+                        "`created_at`) " +
+                        "SELECT `id`, $oldestUserId, `name`, `code`, `created_at` " +
+                        "FROM `invite_registrations`"
+                )
+                database.execSQL("DROP TABLE `invite_registrations`")
+                database.execSQL(
+                    "ALTER TABLE `invite_registrations_new` RENAME TO `invite_registrations`"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_invite_registrations_owner_id` " +
+                        "ON `invite_registrations` (`owner_id`)"
+                )
+
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `panel_profile_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`owner_id` INTEGER NOT NULL, " +
+                        "`name` TEXT NOT NULL, " +
+                        "`invite_code` TEXT NOT NULL, " +
+                        "`has_invite_discount` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`owner_id`) REFERENCES `users`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)"
+                )
+                database.execSQL(
+                    "INSERT INTO `panel_profile_new` (`owner_id`, `name`, `invite_code`, " +
+                        "`has_invite_discount`) " +
+                        "SELECT $oldestUserId, `name`, `invite_code`, `has_invite_discount` " +
+                        "FROM `panel_profile` LIMIT 1"
+                )
+                database.execSQL("DROP TABLE `panel_profile`")
+                database.execSQL("ALTER TABLE `panel_profile_new` RENAME TO `panel_profile`")
+                database.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_panel_profile_owner_id` " +
+                        "ON `panel_profile` (`owner_id`)"
                 )
             }
         }
