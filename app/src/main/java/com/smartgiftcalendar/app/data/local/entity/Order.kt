@@ -13,7 +13,7 @@ import androidx.room.PrimaryKey
         ForeignKey(
             entity = User::class,
             parentColumns = ["id"],
-            childColumns = ["user_id"],
+            childColumns = ["owner_id"],
             onDelete = ForeignKey.CASCADE
         ),
         ForeignKey(
@@ -36,7 +36,7 @@ import androidx.room.PrimaryKey
         )
     ],
     indices = [
-        Index(value = ["user_id"]),
+        Index(value = ["owner_id"]),
         Index(value = ["person_id"]),
         Index(value = ["gift_id"]),
         Index(value = ["discount_code_id"])
@@ -45,8 +45,9 @@ import androidx.room.PrimaryKey
 data class Order(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
-    @ColumnInfo(name = "user_id")
-    val userId: Long,
+    /** The account that placed the order; admins can read every owner's orders. */
+    @ColumnInfo(name = "owner_id")
+    val ownerId: Long,
     @ColumnInfo(name = "person_id")
     val personId: Long? = null,
     @ColumnInfo(name = "gift_id")

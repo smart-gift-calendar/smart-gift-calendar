@@ -12,9 +12,9 @@ interface CompanyEventDao {
     @Insert
     suspend fun insert(event: CompanyEventEntity): Long
 
-    @Query("SELECT * FROM company_events ORDER BY event_date ASC")
-    suspend fun getAll(): List<CompanyEventEntity>
+    @Query("SELECT * FROM company_events WHERE owner_id = :ownerId ORDER BY event_date ASC")
+    suspend fun getByOwner(ownerId: Long): List<CompanyEventEntity>
 
-    @Query("DELETE FROM company_events")
-    suspend fun deleteAll()
+    @Query("DELETE FROM company_events WHERE owner_id = :ownerId")
+    suspend fun deleteByOwner(ownerId: Long)
 }

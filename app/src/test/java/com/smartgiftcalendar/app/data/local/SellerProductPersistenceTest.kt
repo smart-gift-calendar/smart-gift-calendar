@@ -20,8 +20,9 @@ import org.robolectric.annotation.Config
 /**
  * Saves a seller product through [RoomPanelStateStore] and reads it back.
  *
- * The check covers the new `seller_id` column and the photo path in `image_url`, so a restart of
- * the app keeps both the owner and the JPEG path the seller form stored.
+ * The check covers the `seller_id` column and the photo path in `image_url`, so a restart of the
+ * app keeps both the owner and the JPEG path the seller form stored. The store is owner-scoped
+ * (per-user isolation) while the catalogue itself stays global.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -37,7 +38,7 @@ class SellerProductPersistenceTest {
         runBlocking {
             database.userDao().insert(
                 User(
-                    name = "فروشنده",
+                    name = "???????",
                     email = "seller@smartgift.app",
                     passwordHash = "hash",
                     salt = "salt",
@@ -46,7 +47,14 @@ class SellerProductPersistenceTest {
                 )
             )
         }
-        store = RoomPanelStateStore(database, clock = { 1_700_000_000_000L })
+        val sellerId = runBlocking { database.userDao().firstId() }!!
+        store = RoomPanelStateStore(
+            database = database,
+            ownerId = sellerId,
+            initialProfile = UserProfile(name = "???????", inviteCode = "GIFT$sellerId"),
+            sellerId = sellerId,
+            clock = { 1_700_000_000_000L }
+        )
     }
 
     @After
@@ -59,22 +67,22 @@ class SellerProductPersistenceTest {
         val sellerId = runBlocking { database.userDao().firstId() }!!
         val gift = Gift(
             id = "seller-gift",
-            name = "دسته گل رز",
-            description = "گل تازه",
+            name = "???? ?? ??",
+            description = "?? ????",
             price = 3_000_000,
             category = "flowers",
-            sellerName = "فروشنده",
+            sellerName = "???????",
             imageUrl = "/data/user/0/com.smartgiftcalendar.app/files/product-images/gift-1.jpg",
             sellerId = sellerId.toString()
         )
         val state = AppState(
-            profile = UserProfile(name = "فروشنده", inviteCode = "SELLER"),
+            profile = UserProfile(name = "???????", inviteCode = "GIFT$sellerId"),
             gifts = listOf(gift)
         )
 
         runBlocking {
             store.save(state)
-            val loaded = awaitSavedState("فروشنده")
+            val loaded = awaitSavedState("???????")
             val restored = loaded.gifts.single()
 
             assertEquals(gift.name, restored.name)
@@ -89,7 +97,7 @@ class SellerProductPersistenceTest {
         val deadline = System.currentTimeMillis() + 5_000
         while (System.currentTimeMillis() < deadline) {
             val loaded = store.load()
-            if (loaded != null && loaded.profile.name == profileName) return loaded
+            if (loaded != null && loaded.profile.name == profileName && loaded.gifts.isNotEmpty()) return loaded
             delay(20)
         }
         throw AssertionError("RoomPanelStateStore did not save the state within 5 seconds")

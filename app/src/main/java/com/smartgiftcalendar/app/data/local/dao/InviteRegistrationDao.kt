@@ -12,9 +12,9 @@ interface InviteRegistrationDao {
     @Insert
     suspend fun insert(registration: InviteRegistrationEntity): Long
 
-    @Query("SELECT * FROM invite_registrations ORDER BY created_at ASC")
-    suspend fun getAll(): List<InviteRegistrationEntity>
+    @Query("SELECT * FROM invite_registrations WHERE owner_id = :ownerId ORDER BY created_at ASC")
+    suspend fun getByOwner(ownerId: Long): List<InviteRegistrationEntity>
 
-    @Query("DELETE FROM invite_registrations")
-    suspend fun deleteAll()
+    @Query("DELETE FROM invite_registrations WHERE owner_id = :ownerId")
+    suspend fun deleteByOwner(ownerId: Long)
 }

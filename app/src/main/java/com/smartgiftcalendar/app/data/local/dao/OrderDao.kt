@@ -27,8 +27,8 @@ interface OrderDao {
     @Query("SELECT * FROM orders ORDER BY created_at DESC")
     fun observeAll(): Flow<List<Order>>
 
-    @Query("SELECT * FROM orders WHERE user_id = :userId ORDER BY created_at DESC")
-    fun observeByUser(userId: Long): Flow<List<Order>>
+    @Query("SELECT * FROM orders WHERE owner_id = :ownerId ORDER BY created_at DESC")
+    fun observeByOwner(ownerId: Long): Flow<List<Order>>
 
     @Query("SELECT * FROM orders WHERE status = :status ORDER BY created_at DESC")
     fun observeByStatus(status: String): Flow<List<Order>>
@@ -36,8 +36,8 @@ interface OrderDao {
     @Query("SELECT * FROM orders WHERE id = :id")
     suspend fun getById(id: Long): Order?
 
-    @Query("SELECT * FROM orders WHERE user_id = :userId AND status = :status ORDER BY created_at DESC")
-    suspend fun getByUserAndStatus(userId: Long, status: String): List<Order>
+    @Query("SELECT * FROM orders WHERE owner_id = :ownerId AND status = :status ORDER BY created_at DESC")
+    suspend fun getByOwnerAndStatus(ownerId: Long, status: String): List<Order>
 
     @Query("UPDATE orders SET status = :status WHERE id = :id")
     suspend fun updateStatus(id: Long, status: String)
@@ -45,8 +45,25 @@ interface OrderDao {
     @Query("SELECT * FROM orders ORDER BY created_at DESC")
     suspend fun getAll(): List<Order>
 
-    @Query("DELETE FROM orders")
-    suspend fun deleteAll()
+    @Query("SELECT * FROM orders WHERE owner_id = :ownerId ORDER BY created_at DESC")
+    suspend fun getByOwner(ownerId: Long): List<Order>
+
+    /**
+     * Orders placed by any account that contain a product owned by [sellerId].
+     *
+     * This is the only cross-account order query: it lets a seller see and advance orders for
+     * their own products without exposing any other account's calendar or profile rows.
+     */
+    @Query(
+        "SELECT orders.* FROM orders " +
+            "INNER JOIN gifts ON orders.gift_id = gifts.id " +
+            "WHERE gifts.seller_id = :sellerId " +
+            "ORDER BY orders.created_at DESC"
+    )
+    suspend fun getBySellerProductOwner(sellerId: Long): List<Order>
+
+    @Query("DELETE FROM orders WHERE owner_id = :ownerId")
+    suspend fun deleteByOwner(ownerId: Long)
 
     @Query("SELECT COUNT(*) FROM orders")
     suspend fun count(): Int

@@ -3,6 +3,7 @@ package com.smartgiftcalendar.app.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModelProvider
@@ -30,7 +31,9 @@ fun SmartGiftApp() {
     when (val state = sessionState) {
         SessionUiState.Loading -> Unit
         SessionUiState.SignedOut -> SignedOutApp(factory)
-        is SessionUiState.SignedIn -> MainScaffold(user = state.user, onLogout = sessionViewModel::logout)
+        is SessionUiState.SignedIn -> key(state.user.id) {
+            MainScaffold(user = state.user, onLogout = sessionViewModel::logout)
+        }
     }
 }
 

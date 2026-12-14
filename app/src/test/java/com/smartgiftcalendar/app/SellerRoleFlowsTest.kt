@@ -1,9 +1,16 @@
 package com.smartgiftcalendar.app
 
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
+import com.smartgiftcalendar.app.data.local.AppDatabase
 import com.smartgiftcalendar.app.data.local.AppStateStore
+import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.GiftCategory
 import com.smartgiftcalendar.app.data.model.OrderStatus
+import com.smartgiftcalendar.app.data.repository.AppRepositoryFactory
 import com.smartgiftcalendar.app.data.repository.AppState
 import com.smartgiftcalendar.app.data.repository.DemoData
 import com.smartgiftcalendar.app.data.repository.GiftAccessError
@@ -13,11 +20,15 @@ import com.smartgiftcalendar.app.data.repository.InMemoryAppRepository
 import com.smartgiftcalendar.app.ui.AppDestinations
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 
 /**
@@ -25,15 +36,17 @@ import java.time.LocalDate
  *
  * Every refusal is checked at the repository layer, so a hidden button cannot be the only guard.
  */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
 class SellerRoleFlowsTest {
 
     private val today = LocalDate.of(2026, 1, 1)
 
-    private val sellerA = GiftActor("10", UserRole.SELLER, "فروشنده الف")
-    private val sellerB = GiftActor("11", UserRole.SELLER, "فروشنده ب")
-    private val normalUser = GiftActor("2", UserRole.USER, "سارا")
-    private val company = GiftActor("3", UserRole.COMPANY, "شرکت آفتاب")
-    private val admin = GiftActor("1", UserRole.ADMIN, "مدیر")
+    private val sellerA = GiftActor("10", UserRole.SELLER, "??????? ???")
+    private val sellerB = GiftActor("11", UserRole.SELLER, "??????? ?")
+    private val normalUser = GiftActor("2", UserRole.USER, "????")
+    private val company = GiftActor("3", UserRole.COMPANY, "???? ????")
+    private val admin = GiftActor("1", UserRole.ADMIN, "????")
 
     private fun newRepository(store: AppStateStore? = null) = InMemoryAppRepository(
         initialState = DemoData.initialState(today),
@@ -48,8 +61,8 @@ class SellerRoleFlowsTest {
 
         val gift = (repository.addGift(
             sellerA,
-            "دسته گل رز",
-            "گل تازه",
+            "???? ?? ??",
+            "?? ????",
             3_000_000,
             GiftCategory.FLOWERS.key,
             "/private/gift-1.jpg"
@@ -59,7 +72,7 @@ class SellerRoleFlowsTest {
         val inShop = repository.state.value.gifts.single { it.id == gift.id }
         assertEquals("/private/gift-1.jpg", inShop.imageUrl)
 
-        val order = repository.placeOrder("سارا", gift.id, "مادر", "FRIEND10")
+        val order = repository.placeOrder("????", gift.id, "????", "FRIEND10")
         assertNotNull(order)
 
         // The seller sees the order of their product and moves it along.
@@ -82,22 +95,22 @@ class SellerRoleFlowsTest {
         val repository = newRepository()
         val giftA = (repository.addGift(
             sellerA,
-            "دسته گل",
-            "گل تازه",
+            "???? ??",
+            "?? ????",
             2_000_000
         ) as GiftActionResult.Success).gift
         val giftB = (repository.addGift(
             sellerB,
-            "جعبه شکلات",
-            "شکلات تلخ",
+            "???? ?????",
+            "????? ???",
             1_500_000
         ) as GiftActionResult.Success).gift
 
         val editB = repository.updateGift(
             sellerA,
             giftB.id,
-            "نام جعلی",
-            "تغییر",
+            "??? ?????",
+            "?????",
             1
         )
         assertEquals(GiftAccessError.NOT_THE_OWNER, (editB as GiftActionResult.Failure).error)
@@ -110,11 +123,11 @@ class SellerRoleFlowsTest {
 
         // Neither refused call changed the other seller's row.
         val stored = repository.state.value.gifts.single { it.id == giftB.id }
-        assertEquals("جعبه شکلات", stored.name)
+        assertEquals("???? ?????", stored.name)
         assertEquals(1_500_000L, stored.price)
 
         // The owner can still edit and deactivate their own product.
-        assertTrue(repository.updateGift(sellerB, giftB.id, "شکلات", "تازه", 1_600_000)
+        assertTrue(repository.updateGift(sellerB, giftB.id, "?????", "????", 1_600_000)
             is GiftActionResult.Success)
         assertTrue(repository.deactivateGift(sellerB, giftB.id) is GiftActionResult.Success)
         assertFalse(repository.state.value.gifts.any { it.id == giftB.id })
@@ -126,16 +139,16 @@ class SellerRoleFlowsTest {
         val repository = newRepository()
         val gift = (repository.addGift(
             sellerA,
-            "دسته گل",
-            "گل تازه",
+            "???? ??",
+            "?? ????",
             2_000_000
         ) as GiftActionResult.Success).gift
 
         listOf(normalUser, company).forEach { actor ->
-            val created = repository.addGift(actor, "محصول", "توضیح", 1000)
+            val created = repository.addGift(actor, "?????", "?????", 1000)
             assertEquals(GiftAccessError.NOT_A_SELLER, (created as GiftActionResult.Failure).error)
 
-            val edited = repository.updateGift(actor, gift.id, "محصول", "توضیح", 1000)
+            val edited = repository.updateGift(actor, gift.id, "?????", "?????", 1000)
             assertEquals(GiftAccessError.NOT_THE_OWNER, (edited as GiftActionResult.Failure).error)
         }
 
@@ -146,9 +159,9 @@ class SellerRoleFlowsTest {
     @Test
     fun sellerCannotAdvanceAnOrderOfAnotherSeller() {
         val repository = newRepository()
-        val giftA = (repository.addGift(sellerA, "دسته گل", "گل تازه", 2_000_000)
+        val giftA = (repository.addGift(sellerA, "???? ??", "?? ????", 2_000_000)
             as GiftActionResult.Success).gift
-        val order = repository.placeOrder("سارا", giftA.id, "مادر", "")!!
+        val order = repository.placeOrder("????", giftA.id, "????", "")!!
 
         assertFalse(repository.updateOrderStatus(sellerB, order.id, OrderStatus.DELIVERED))
         assertEquals(
@@ -187,8 +200,8 @@ class SellerRoleFlowsTest {
 
         val gift = (firstRun.addGift(
             sellerA,
-            "ست گل رز",
-            "برای سفارش",
+            "?? ?? ??",
+            "???? ?????",
             4_000_000,
             GiftCategory.FLOWERS.key,
             "/private/product-images/gift-42.jpg"
@@ -197,10 +210,80 @@ class SellerRoleFlowsTest {
         val secondRun = newRepository(store)
         val restored = secondRun.state.value.gifts.single { it.id == gift.id }
 
-        assertEquals("ست گل رز", restored.name)
+        assertEquals("?? ?? ??", restored.name)
         assertEquals("/private/product-images/gift-42.jpg", restored.imageUrl)
         assertEquals(sellerA.userId, restored.sellerId)
         assertEquals(sellerA.name, restored.sellerName)
+    }
+
+    /**
+     * A seller sees only the orders that contain their own product (from any user), never the
+     * other users' calendars/profiles, and the separation survives a repository recreation.
+     */
+    @Test
+    fun sellerSeesOnlyOwnProductOrdersAcrossUsersAndDataPersists() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val factory = AppRepositoryFactory(database = db, currentDate = { today })
+            val user = SessionUser(id = 100L, name = "????? ????", email = "u@a.com", role = UserRole.USER)
+            val seller = SessionUser(id = 200L, name = "???????", email = "s@a.com", role = UserRole.SELLER)
+            val otherSeller = SessionUser(id = 201L, name = "??????? ????", email = "s2@a.com", role = UserRole.SELLER)
+
+            // Touch repos so they exist (each switch refreshes from Room).
+            factory.forUser(user)
+            val sellerRepo = factory.forUser(seller)
+            val otherSellerRepo = factory.forUser(otherSeller)
+
+            val sellerActor = GiftActor(seller.id.toString(), seller.role, seller.name)
+            val otherActor = GiftActor(otherSeller.id.toString(), otherSeller.role, otherSeller.name)
+
+            val myGift = (sellerRepo.addGift(sellerActor, "?? ??", "????", 1000L, "flowers") as GiftActionResult.Success).gift
+            val otherGift = (otherSellerRepo.addGift(otherActor, "?? ????", "????", 2000L, "flowers") as GiftActionResult.Success).gift
+            factory.flushAll()
+
+            // User has personal calendar data and places orders for both sellers.
+            val userRepo = factory.forUser(user) // refreshes to see global gifts
+            userRepo.addBirthday("?????", BirthdayRelation.FAMILY, today.plusDays(2), "???????")
+            val myOrder = userRepo.placeOrder("????? ????", myGift.id, "????", "")!!
+            val otherOrder = userRepo.placeOrder("????? ????", otherGift.id, "???", "")!!
+
+            factory.flushAll()
+
+            // Seller sees only the order containing their own product.
+            val sellerState = factory.forUser(seller).state.value
+            assertTrue(sellerState.orders.any { it.id == myOrder.id })
+            assertFalse(sellerState.orders.any { it.id == otherOrder.id })
+            // Seller must not see the user's calendar/profile personal data.
+            assertTrue(sellerState.birthdays.isEmpty())
+            assertEquals("???????", sellerState.profile.name)
+
+            // User's own calendar is intact.
+            val userState = factory.forUser(user).state.value
+            assertEquals(listOf("?????"), userState.birthdays.map { it.name })
+            assertTrue(userState.orders.any { it.id == myOrder.id })
+            assertTrue(userState.orders.any { it.id == otherOrder.id })
+
+            // Seller can advance status of the visible (other user's) order.
+            assertTrue(factory.forUser(seller).updateOrderStatus(sellerActor, myOrder.id, OrderStatus.PROCESSING))
+            factory.flushAll()
+
+            // Recreate factory (fresh repositories) - data must persist.
+            val factory2 = AppRepositoryFactory(database = db, currentDate = { today })
+            val sellerState2 = factory2.forUser(seller).state.value
+            val visible = sellerState2.orders.filter { it.gift.sellerId == seller.id.toString() }
+            assertEquals(listOf(myOrder.id), visible.map { it.id })
+            assertEquals(OrderStatus.PROCESSING, visible.single().status)
+            assertTrue(sellerState2.birthdays.isEmpty())
+
+            val userState2 = factory2.forUser(user).state.value
+            assertEquals(listOf("?????"), userState2.birthdays.map { it.name })
+            assertEquals(OrderStatus.PROCESSING, userState2.orders.single { it.id == myOrder.id }.status)
+        } finally {
+            db.close()
+        }
     }
 
     /** In-memory replacement for the Room store, so the flow runs fast on the JVM. */

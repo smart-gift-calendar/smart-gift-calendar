@@ -69,8 +69,12 @@ import com.smartgiftcalendar.app.ui.theme.Spacing
 @Composable
 fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
     val container = LocalContext.current.appContainer
-    val factory = remember(container, user) {
-        AppViewModelFactory(container.appRepository, user)
+    // Each account gets its own owner-scoped repository; the factory caches one per account id.
+    val repository = remember(container, user.id) {
+        container.repositoryFactory.forUser(user)
+    }
+    val factory = remember(repository, user) {
+        AppViewModelFactory(repository, user)
     }
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -82,7 +86,7 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
         selectedRoute = currentRoute,
         onTabSelected = { route -> navController.navigateToTab(route, user.role) },
         onLogout = onLogout,
-        onResetData = { container.appRepository.resetDemoData() }
+        onResetData = { repository.resetDemoData() }
     ) { innerPadding ->
         NavHost(
             navController = navController,
