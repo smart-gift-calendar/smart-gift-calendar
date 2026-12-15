@@ -38,7 +38,7 @@ class SellerProductPersistenceTest {
         runBlocking {
             database.userDao().insert(
                 User(
-                    name = "???????",
+                    name = "فروشنده‌ی نمایشی",
                     email = "seller@smartgift.app",
                     passwordHash = "hash",
                     salt = "salt",
@@ -51,7 +51,7 @@ class SellerProductPersistenceTest {
         store = RoomPanelStateStore(
             database = database,
             ownerId = sellerId,
-            initialProfile = UserProfile(name = "???????", inviteCode = "GIFT$sellerId"),
+            initialProfile = UserProfile(name = "فروشنده‌ی نمایشی", inviteCode = "GIFT$sellerId"),
             sellerId = sellerId,
             clock = { 1_700_000_000_000L }
         )
@@ -67,22 +67,22 @@ class SellerProductPersistenceTest {
         val sellerId = runBlocking { database.userDao().firstId() }!!
         val gift = Gift(
             id = "seller-gift",
-            name = "???? ?? ??",
-            description = "?? ????",
+            name = "دسته گل رز",
+            description = "گل تازه",
             price = 3_000_000,
             category = "flowers",
-            sellerName = "???????",
+            sellerName = "فروشنده‌ی نمایشی",
             imageUrl = "/data/user/0/com.smartgiftcalendar.app/files/product-images/gift-1.jpg",
             sellerId = sellerId.toString()
         )
         val state = AppState(
-            profile = UserProfile(name = "???????", inviteCode = "GIFT$sellerId"),
+            profile = UserProfile(name = "فروشنده‌ی نمایشی", inviteCode = "GIFT$sellerId"),
             gifts = listOf(gift)
         )
 
         runBlocking {
             store.save(state)
-            val loaded = awaitSavedState("???????")
+            val loaded = awaitSavedState("فروشنده‌ی نمایشی")
             val restored = loaded.gifts.single()
 
             assertEquals(gift.name, restored.name)

@@ -74,11 +74,12 @@ class RoomPanelStateStore(
         val profile = database.panelProfileDao().getByOwner(ownerId)
         val giftRows = database.giftDao().getAll()
         val giftsById = giftRows.associate { row -> row.id to row.toModel() }
+        val currentSellerId = sellerId
         val orderRows = when {
             isAdmin -> database.orderDao().getAll()
-            sellerId != null -> {
+            currentSellerId != null -> {
                 val mine = database.orderDao().getByOwner(ownerId)
-                val forMyProducts = database.orderDao().getBySellerProductOwner(sellerId)
+                val forMyProducts = database.orderDao().getBySellerProductOwner(currentSellerId)
                 (mine + forMyProducts).distinctBy { it.id }
             }
             else -> database.orderDao().getByOwner(ownerId)

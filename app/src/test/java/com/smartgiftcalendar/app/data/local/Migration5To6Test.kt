@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Runs the real version 5 ? 6 migration against a version 5 database.
+ * Runs the real version 5 → 6 migration against a version 5 database.
  *
  * Version 6 adds `seller_id` to the catalogue and the demo seller account. The migration must keep
  * every gift, give the column a foreign key to `users`, and attribute the existing rows to the
@@ -34,18 +34,18 @@ class Migration5To6Test {
             val database = helper.writableDatabase
             database.execSQL(
                 "INSERT INTO users (id, name, email, password_hash, salt, role, created_at) " +
-                    "VALUES (1, 'user', 'user@smartgift.app', 'hash', 'salt', 'user', 0)"
+                    "VALUES (1, 'کاربر عادی', 'user@smartgift.app', 'hash', 'salt', 'user', 0)"
             )
             database.execSQL(
                 "INSERT INTO gifts (id, name, description, price, image_url, category, " +
                     "seller_name, active) " +
-                    "VALUES (7, '???? ?? ??', '?? ???? ????', 3500000, '', 'flowers', " +
+                    "VALUES (7, 'دسته گل رز', 'گل تازه فصلی', 3500000, '', 'flowers', " +
                     "'$DEFAULT_SELLER_NAME', 1)"
             )
             database.execSQL(
                 "INSERT INTO gifts (id, name, description, price, image_url, category, " +
                     "seller_name, active) " +
-                    "VALUES (8, '???? ????', '', 5000000, '', 'voucher', '??????', 1)"
+                    "VALUES (8, 'کارت هدیه', '', 5000000, '', 'voucher', 'گلستان', 1)"
             )
 
             AppDatabase.MIGRATION_5_6.migrate(database)
@@ -66,7 +66,7 @@ class Migration5To6Test {
 
                 assertTrue(cursor.moveToFirst())
                 assertEquals(7L, cursor.getLong(0))
-                assertEquals("???? ?? ??", cursor.getString(1))
+                assertEquals("دسته گل رز", cursor.getString(1))
                 assertEquals(3_500_000L, cursor.getLong(2))
                 assertEquals(sellerId, cursor.getLong(4))
 
@@ -89,11 +89,11 @@ class Migration5To6Test {
             database.execSQL(
                 "INSERT INTO gifts (name, description, price, image_url, category, " +
                     "seller_name, seller_id, active) " +
-                    "VALUES ('????', '', 900000, '', 'flowers', '???????', ?, 1)",
+                    "VALUES ('لاله', '', 900000, '', 'flowers', 'فروشنده‌ی نمایشی', ?, 1)",
                 arrayOf<Any>(sellerId)
             )
             database.query(
-                "SELECT seller_id FROM gifts WHERE name = '????'"
+                "SELECT seller_id FROM gifts WHERE name = 'لاله'"
             ).use { cursor ->
                 assertTrue(cursor.moveToFirst())
                 assertEquals(sellerId, cursor.getLong(0))
