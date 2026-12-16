@@ -228,9 +228,9 @@ class SellerRoleFlowsTest {
             .build()
         try {
             val factory = AppRepositoryFactory(database = db, currentDate = { today })
-            val user = SessionUser(id = 100L, name = "کاربر عادی", email = "u@a.com", role = UserRole.USER)
-            val seller = SessionUser(id = 200L, name = "فروشنده‌ی نمایشی", email = "s@a.com", role = UserRole.SELLER)
-            val otherSeller = SessionUser(id = 201L, name = "فروشنده‌ی دیگر", email = "s2@a.com", role = UserRole.SELLER)
+            val user = SessionUser(id = 100L, name = "کاربر عادی", role = UserRole.USER)
+            val seller = SessionUser(id = 200L, name = "فروشنده‌ی نمایشی", role = UserRole.SELLER)
+            val otherSeller = SessionUser(id = 201L, name = "فروشنده‌ی دیگر", role = UserRole.SELLER)
 
             // Touch repos so they exist (each switch refreshes from Room).
             factory.forUser(user)
