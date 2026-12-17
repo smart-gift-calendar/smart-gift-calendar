@@ -2,6 +2,7 @@ package com.smartgiftcalendar.app.ui.seller
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.model.Gift
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
@@ -14,6 +15,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+
+/** User-facing message for a refused catalogue change. */
+val GiftAccessError.messageRes: Int
+    get() = when (this) {
+        GiftAccessError.NOT_A_SELLER -> R.string.seller_only_error
+        GiftAccessError.NOT_THE_OWNER -> R.string.seller_not_owner_error
+        GiftAccessError.NOT_FOUND -> R.string.seller_not_found_error
+        GiftAccessError.INVALID -> R.string.seller_invalid_error
+    }
 
 /** Catalogue slice and order queue owned by one signed-in seller. */
 data class SellerUiState(

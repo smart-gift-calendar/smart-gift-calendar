@@ -290,15 +290,15 @@ class SellerRoleFlowsTest {
     fun sellerDashboardCountsReflectOnlyOwnRealOrdersAndProducts() {
         val repository = newRepository()
 
-        val ownGift = (repository.addGift(sellerA, "???? ?? ??", "?? ????", 2_000_000)
+        val ownGift = (repository.addGift(sellerA, "دسته گل رز", "گل تازه", 2_000_000)
             as GiftActionResult.Success).gift
-        val otherGift = (repository.addGift(sellerB, "???? ?????", "?????", 1_500_000)
+        val otherGift = (repository.addGift(sellerB, "جعبه شکلات", "شکلات تلخ", 1_500_000)
             as GiftActionResult.Success).gift
 
-        val ownPending = repository.placeOrder("????", ownGift.id, "????", "")!!
-        val ownProcessing = repository.placeOrder("????", ownGift.id, "???", "")!!
-        val ownDelivered = repository.placeOrder("????", ownGift.id, "????", "")!!
-        repository.placeOrder("????", otherGift.id, "?????", "") // belongs to other seller
+        val ownPending = repository.placeOrder("سارا", ownGift.id, "مادر", "")!!
+        val ownProcessing = repository.placeOrder("سارا", ownGift.id, "پدر", "")!!
+        val ownDelivered = repository.placeOrder("سارا", ownGift.id, "دوست", "")!!
+        repository.placeOrder("سارا", otherGift.id, "خواهر", "") // belongs to other seller
 
         assertTrue(repository.updateOrderStatus(sellerA, ownProcessing.id, OrderStatus.PROCESSING))
         assertTrue(repository.updateOrderStatus(sellerA, ownDelivered.id, OrderStatus.DELIVERED))

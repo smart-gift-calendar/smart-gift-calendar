@@ -44,7 +44,9 @@ enum class GiftAccessError {
     /** A seller tried to change a gift owned by another seller. */
     NOT_THE_OWNER,
     /** The gift no longer exists. */
-    NOT_FOUND
+    NOT_FOUND,
+    /** The submitted product form is incomplete. */
+    INVALID
 }
 
 /** Result of a catalogue change, with the updated row on success. */

@@ -197,7 +197,7 @@ object ScreenshotFixtures {
     }
 
     val seller: SellerUiState = SellerUiState(
-        sellerName = "??????? ??????",
+        sellerName = "فروشنده‌ی نمایشی",
         isLoading = false,
         gifts = listOf(flowers, chocolates, watch),
         orders = listOf(pendingOrder, processingOrder),
