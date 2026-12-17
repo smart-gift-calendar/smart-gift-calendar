@@ -74,12 +74,12 @@ private fun buildDashboardState(state: AppState, role: UserRole): DashboardUiSta
         UserRole.COMPANY -> state.companyEvents.map {
             OccasionUi(name = it.employeeName, kindRes = it.type.labelRes, date = it.date)
         }
-        UserRole.ADMIN -> emptyList()
+        UserRole.ADMIN, UserRole.SELLER -> emptyList()
     }
 
     val sorted = occasions.sortedBy { OccasionDates.daysUntil(it.date) }
     val today = LocalDate.now()
-    val chart = if (role == UserRole.ADMIN) {
+    val chart = if (role == UserRole.ADMIN || role == UserRole.SELLER) {
         val months = (-5..0).toList()
         buildChart(today, months) { year, month ->
             state.orders.count { order ->

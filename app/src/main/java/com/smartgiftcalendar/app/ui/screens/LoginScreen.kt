@@ -42,8 +42,8 @@ import com.smartgiftcalendar.app.ui.theme.JoyfulColors
 import com.smartgiftcalendar.app.ui.theme.Spacing
 
 /**
- * Stateless login form. The three demo buttons fill the seeded accounts, so a reviewer can open
- * the user, shop admin and organization panels without typing credentials.
+ * Stateless login form. The four demo buttons fill the seeded accounts, so a reviewer can open
+ * the user, shop admin, organization and seller panels without typing credentials.
  */
 @Composable
 fun LoginScreen(
@@ -148,9 +148,19 @@ fun LoginScreen(
                     onClick = { onDemoSelected("admin@smartgift.app", "admin123") },
                     modifier = Modifier.weight(1f)
                 )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+            ) {
                 DemoButton(
                     label = stringResource(R.string.demo_company),
                     onClick = { onDemoSelected("company@smartgift.app", "1234") },
+                    modifier = Modifier.weight(1f)
+                )
+                DemoButton(
+                    label = stringResource(R.string.demo_seller),
+                    onClick = { onDemoSelected("seller@smartgift.app", "1234") },
                     modifier = Modifier.weight(1f)
                 )
             }

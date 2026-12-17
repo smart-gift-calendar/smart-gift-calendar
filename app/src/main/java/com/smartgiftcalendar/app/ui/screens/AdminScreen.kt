@@ -56,6 +56,7 @@ import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.ui.admin.AdminUiState
 import com.smartgiftcalendar.app.ui.components.AppCard
 import com.smartgiftcalendar.app.ui.components.EmptyState
+import com.smartgiftcalendar.app.ui.components.GiftImage
 import com.smartgiftcalendar.app.ui.components.Pill
 import com.smartgiftcalendar.app.ui.components.ScreenIntro
 import com.smartgiftcalendar.app.ui.components.SectionHeader
@@ -512,6 +513,8 @@ private fun GiftsTab(
         items(gifts, key = { it.id }) { gift ->
             AppCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    GiftImage(imageUrl = gift.imageUrl, modifier = Modifier.size(48.dp))
+                    Spacer(modifier = Modifier.width(Spacing.sm))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(text = gift.name, style = MaterialTheme.typography.titleMedium)
                         Text(

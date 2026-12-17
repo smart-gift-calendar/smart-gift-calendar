@@ -64,10 +64,7 @@ internal object AppDestinations {
         // The user's hero sends them shopping for a gift, which is a task, not a tab name.
         actionLabelRes = R.string.dash_order_gift
     )
-    /**
-     * Seller catalogue service. It is deliberately absent from [tabsFor]: the app still has exactly
-     * three role panels, and this screen is opened from the account menu as a shared service.
-     */
+    /** The seller panel, the only tab of the seller role. */
     val seller = AppDestination(
         route = "seller",
         labelRes = R.string.seller_area,
@@ -89,12 +86,16 @@ internal object AppDestinations {
 
     private val all = listOf(dashboard, calendar, invite, shop, seller, admin, company)
 
-    /** Bottom-bar destinations for [role], dashboard first. */
+    /** Bottom-bar destinations for [role], the panel home first. */
     fun tabsFor(role: UserRole): List<AppDestination> = when (role) {
         UserRole.USER -> listOf(dashboard, calendar, shop, invite)
         UserRole.ADMIN -> listOf(dashboard, admin)
         UserRole.COMPANY -> listOf(dashboard, company)
+        UserRole.SELLER -> listOf(seller)
     }
+
+    /** The route the app opens after login for [role]. */
+    fun homeFor(role: UserRole): AppDestination = tabsFor(role).first()
 
     /** Dashboard shortcuts: exactly the role's tabs without the dashboard the user is on. */
     fun shortcutsFor(role: UserRole): List<AppDestination> = tabsFor(role).drop(1)
@@ -102,23 +103,23 @@ internal object AppDestinations {
     /** True only when [route] is a tab of [role], which is what the navigation guard checks. */
     fun isTab(role: UserRole, route: String): Boolean = tabsFor(role).any { it.route == route }
 
-    /**
-     * The seller service is available to every signed-in account. It does not add a panel or role,
-     * so the professor's "three panels" constraint stays intact.
-     */
-    fun canOpenSeller(role: UserRole): Boolean = role == UserRole.USER || role == UserRole.ADMIN ||
-        role == UserRole.COMPANY
+    /** The seller panel belongs to the seller role only. */
+    fun canOpenSeller(role: UserRole): Boolean = role == UserRole.SELLER
 
-    /** The dashboard hero's main next step per role. */
+    /** The panel home's main next step per role. */
     fun primaryActionFor(role: UserRole): AppDestination = when (role) {
         UserRole.USER -> shop
         UserRole.ADMIN -> admin
         UserRole.COMPANY -> company
+        UserRole.SELLER -> seller
     }
 
     /** Where a role manages its occasions: companies stay in their panel, users use the calendar. */
-    fun occasionsFor(role: UserRole): AppDestination =
-        if (role == UserRole.COMPANY) company else calendar
+    fun occasionsFor(role: UserRole): AppDestination = when (role) {
+        UserRole.COMPANY -> company
+        UserRole.SELLER -> seller
+        UserRole.USER, UserRole.ADMIN -> calendar
+    }
 
     fun find(route: String): AppDestination? = all.firstOrNull { it.route == route }
 }

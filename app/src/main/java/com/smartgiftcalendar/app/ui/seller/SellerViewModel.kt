@@ -2,65 +2,113 @@ package com.smartgiftcalendar.app.ui.seller
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.Gift
+import com.smartgiftcalendar.app.data.model.Order
+import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.repository.AppRepository
+import com.smartgiftcalendar.app.data.repository.GiftAccessError
+import com.smartgiftcalendar.app.data.repository.GiftActionResult
+import com.smartgiftcalendar.app.data.repository.GiftActor
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-/** Catalogue slice owned by one signed-in seller. */
+/** Catalogue slice and order queue owned by one signed-in seller. */
 data class SellerUiState(
+    val sellerName: String = "",
+    val isLoading: Boolean = true,
     val gifts: List<Gift> = emptyList(),
-    val sellerName: String = DEFAULT_SELLER_NAME,
-    val listedCount: Int = 0,
-    val catalogueValue: Long = 0
-)
+    val orders: List<Order> = emptyList(),
+    val selectedOrderId: String? = null,
+    val productCount: Int = 0,
+    val activeCount: Int = 0,
+    val orderCount: Int = 0,
+    val newOrderCount: Int = 0,
+    val processingOrderCount: Int = 0,
+    val completedOrderCount: Int = 0,
+    val salesTotal: Long = 0
+) {
+    val selectedOrder: Order? get() = orders.firstOrNull { it.id == selectedOrderId }
+}
 
 /**
- * MVVM screen model for the seller service.
+ * MVVM screen model for the seller panel.
  *
- * It reads the same [AppRepository] as the three panels, so a gift listed here becomes visible in
- * the user shop and in the admin catalogue immediately. Only gifts whose seller name matches the
- * signed-in account are shown as "mine".
+ * It reads the same [AppRepository] as the other panels, so a product listed here becomes visible
+ * in the user shop immediately. Every rule is enforced by the repository, not by the UI.
  */
 class SellerViewModel(
     private val repository: AppRepository,
-    private val sellerName: String
+    private val actor: GiftActor
 ) : ViewModel() {
 
-    val uiState: StateFlow<SellerUiState> = repository.state
-        .map { state ->
-            val mine = state.gifts.filter { gift ->
-                gift.sellerName.equals(sellerName, ignoreCase = true)
-            }
-            SellerUiState(
-                gifts = mine,
-                sellerName = sellerName,
-                listedCount = mine.size,
-                catalogueValue = mine.sumOf { it.price }
-            )
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = SellerUiState(sellerName = sellerName)
-        )
+    private val selectedOrderId = MutableStateFlow<String?>(null)
 
+    val uiState: StateFlow<SellerUiState> = combine(
+        repository.state,
+        repository.isRestored,
+        selectedOrderId
+    ) { appState, restored, selectedId ->
+        val mine = appState.gifts.filter { it.sellerId == actor.userId }
+        val orders = appState.orders.filter { it.gift.sellerId == actor.userId }
+        val resolvedSelectedId = selectedId?.takeIf { id -> orders.any { it.id == id } }
+        SellerUiState(
+            sellerName = actor.name,
+            isLoading = !restored,
+            gifts = mine,
+            orders = orders,
+            selectedOrderId = resolvedSelectedId,
+            productCount = mine.size,
+            activeCount = mine.size,
+            orderCount = orders.size,
+            newOrderCount = orders.count { it.status == OrderStatus.PENDING },
+            processingOrderCount = orders.count {
+                it.status == OrderStatus.PROCESSING || it.status == OrderStatus.SHIPPED
+            },
+            completedOrderCount = orders.count { it.status == OrderStatus.DELIVERED },
+            salesTotal = orders
+                .filter { it.status == OrderStatus.DELIVERED }
+                .sumOf { it.total }
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SellerUiState(sellerName = actor.name))
+
+    fun selectOrder(orderId: String?) {
+        selectedOrderId.value = orderId
+    }
+
+    fun advanceOrderStatus(orderId: String): Boolean {
+        val order = repository.state.value.orders.firstOrNull { it.id == orderId } ?: return false
+        val next = when (order.status) {
+            OrderStatus.PENDING -> OrderStatus.PROCESSING
+            OrderStatus.PROCESSING -> OrderStatus.SHIPPED
+            OrderStatus.SHIPPED -> OrderStatus.DELIVERED
+            OrderStatus.DELIVERED -> return false
+        }
+        return repository.updateOrderStatus(actor, orderId, next)
+    }
+
+    /** Saves a product and reports the outcome so the screen can show the right message. */
     fun saveGift(
         id: String?,
         name: String,
         description: String,
         price: Long,
-        category: String
-    ) {
-        if (id == null) {
-            repository.addGift(name, description, price, category, sellerName)
+        category: String,
+        imageUrl: String
+    ): GiftActionResult {
+        val cleanName = name.trim()
+        val cleanDescription = description.trim()
+        if (cleanName.isBlank() || cleanDescription.isBlank() || price <= 0) {
+            return GiftActionResult.Failure(GiftAccessError.INVALID)
+        }
+        return if (id == null) {
+            repository.addGift(actor, cleanName, cleanDescription, price, category, imageUrl)
         } else {
-            repository.updateGift(id, name, description, price, category, sellerName)
+            repository.updateGift(actor, id, cleanName, cleanDescription, price, category, imageUrl)
         }
     }
 
-    fun deleteGift(id: String) = repository.deleteGift(id)
+    fun deactivateGift(giftId: String): GiftActionResult = repository.deactivateGift(actor, giftId)
 }

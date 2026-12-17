@@ -10,6 +10,7 @@ import com.smartgiftcalendar.app.data.model.CompanyEventType
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.repository.AppRepository
 import com.smartgiftcalendar.app.data.repository.AppRepositoryFactory
+import com.smartgiftcalendar.app.data.repository.GiftActor
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -91,7 +92,8 @@ class PerUserDataIsolationTest {
         val adminRepository = repositoryFor(admin)
         val adminOrder = adminRepository.state.value.orders
             .single { it.customerName == "Customer" }
-        adminRepository.updateOrderStatus(adminOrder.id, OrderStatus.DELIVERED)
+        val adminActor = GiftActor(admin.id.toString(), admin.role, admin.name)
+        adminRepository.updateOrderStatus(adminActor, adminOrder.id, OrderStatus.DELIVERED)
         factory.flush(admin.id)
 
         // Switching back to the customer in the same process refreshes the cached snapshot, so the

@@ -3,6 +3,10 @@ package com.smartgiftcalendar.app.data.local
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_EMAIL
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_NAME
+import com.smartgiftcalendar.app.data.model.DEMO_SELLER_PASSWORD
+import com.smartgiftcalendar.app.data.model.ROLE_SELLER
 
 /**
  * Fills a newly created database with the demo accounts.
@@ -28,6 +32,7 @@ object DatabaseSeeder {
         insertUser(db, "admin", "admin@smartgift.app", "admin123", "admin", now)
         insertUser(db, "user", "user@smartgift.app", "1234", "user", now)
         insertUser(db, "company", "company@smartgift.app", "1234", "company", now)
+        insertUser(db, DEMO_SELLER_NAME, DEMO_SELLER_EMAIL, DEMO_SELLER_PASSWORD, ROLE_SELLER, now)
     }
 
     private fun hasUsers(db: SupportSQLiteDatabase): Boolean =

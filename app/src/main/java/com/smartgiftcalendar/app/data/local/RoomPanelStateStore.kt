@@ -33,6 +33,11 @@ class RoomPanelStateStore(
     private val ownerId: Long,
     private val initialProfile: UserProfile,
     private val isAdmin: Boolean = false,
+    /**
+     * When set, the store also exposes orders from every account that contain a gift owned by this
+     * seller. Only those orders are visible; other accounts' personal rows stay owner-scoped.
+     */
+    private val sellerId: Long? = null,
     private val legacyStore: AppStateStore? = null,
     private val clock: () -> Long = System::currentTimeMillis
 ) : AppStateStore {
@@ -69,10 +74,15 @@ class RoomPanelStateStore(
         val profile = database.panelProfileDao().getByOwner(ownerId)
         val giftRows = database.giftDao().getAll()
         val giftsById = giftRows.associate { row -> row.id to row.toModel() }
-        val orderRows = if (isAdmin) {
-            database.orderDao().getAll()
-        } else {
-            database.orderDao().getByOwner(ownerId)
+        val currentSellerId = sellerId
+        val orderRows = when {
+            isAdmin -> database.orderDao().getAll()
+            currentSellerId != null -> {
+                val mine = database.orderDao().getByOwner(ownerId)
+                val forMyProducts = database.orderDao().getBySellerProductOwner(currentSellerId)
+                (mine + forMyProducts).distinctBy { it.id }
+            }
+            else -> database.orderDao().getByOwner(ownerId)
         }
         val persons = database.personDao().getAllByOwner(ownerId)
         val companyEvents = database.companyEventDao().getByOwner(ownerId)
@@ -126,12 +136,15 @@ class RoomPanelStateStore(
 
                 val existing = knownGiftRows[key]
                 val rowId = if (existing != null) {
+                    val sellerIdValue = gift.sellerId?.toLongOrNull()
                     if (existing.active != active ||
                         existing.name != gift.name ||
                         existing.description != gift.description ||
                         existing.price != gift.price ||
                         existing.category != gift.category ||
-                        existing.sellerName != gift.sellerName
+                        existing.sellerName != gift.sellerName ||
+                        existing.imageUrl != gift.imageUrl ||
+                        existing.sellerId != sellerIdValue
                     ) {
                         giftDao.update(
                             existing.copy(
@@ -140,6 +153,8 @@ class RoomPanelStateStore(
                                 price = gift.price,
                                 category = gift.category,
                                 sellerName = gift.sellerName,
+                                imageUrl = gift.imageUrl,
+                                sellerId = sellerIdValue,
                                 active = active
                             )
                         )
@@ -220,8 +235,22 @@ class RoomPanelStateStore(
                     }
                 }
             } else {
+                val existingOrders = if (sellerId != null) {
+                    orderDao.getAll().associateBy { it.id }
+                } else {
+                    emptyMap()
+                }
                 orderDao.deleteByOwner(ownerId)
                 state.orders.forEach { order ->
+                    val rowId = order.id.toLongOrNull()
+                    val existing = rowId?.let { existingOrders[it] }
+                    if (existing != null && existing.ownerId != ownerId) {
+                        // Cross-account order visible to a seller: only its status may change.
+                        if (existing.status != order.status.name) {
+                            orderDao.updateStatus(existing.id, order.status.name)
+                        }
+                        return@forEach
+                    }
                     val giftRowId = giftRowIds[order.gift.contentKey()] ?: return@forEach
                     orderDao.insert(order.toEntity(ownerId, giftRowId))
                 }
@@ -244,7 +273,8 @@ private data class GiftKey(
     val description: String,
     val price: Long,
     val category: String,
-    val sellerName: String
+    val sellerName: String,
+    val sellerId: String?
 )
 
 private fun Gift.contentKey() = GiftKey(
@@ -252,7 +282,8 @@ private fun Gift.contentKey() = GiftKey(
     description = description.trim(),
     price = price,
     category = category.trim(),
-    sellerName = sellerName.trim()
+    sellerName = sellerName.trim(),
+    sellerId = sellerId
 )
 
 private fun GiftEntity.contentKey() = GiftKey(
@@ -260,5 +291,6 @@ private fun GiftEntity.contentKey() = GiftKey(
     description = description.trim(),
     price = price,
     category = category.trim(),
-    sellerName = sellerName.trim()
+    sellerName = sellerName.trim(),
+    sellerId = sellerId?.toString()
 )

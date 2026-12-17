@@ -48,6 +48,20 @@ interface OrderDao {
     @Query("SELECT * FROM orders WHERE owner_id = :ownerId ORDER BY created_at DESC")
     suspend fun getByOwner(ownerId: Long): List<Order>
 
+    /**
+     * Orders placed by any account that contain a product owned by [sellerId].
+     *
+     * This is the only cross-account order query: it lets a seller see and advance orders for
+     * their own products without exposing any other account's calendar or profile rows.
+     */
+    @Query(
+        "SELECT orders.* FROM orders " +
+            "INNER JOIN gifts ON orders.gift_id = gifts.id " +
+            "WHERE gifts.seller_id = :sellerId " +
+            "ORDER BY orders.created_at DESC"
+    )
+    suspend fun getBySellerProductOwner(sellerId: Long): List<Order>
+
     @Query("DELETE FROM orders WHERE owner_id = :ownerId")
     suspend fun deleteByOwner(ownerId: Long)
 

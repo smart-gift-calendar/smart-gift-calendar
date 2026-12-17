@@ -230,7 +230,7 @@ private fun DashboardHero(
     val actionLabel = when (user.role) {
         UserRole.COMPANY -> stringResource(R.string.dash_company_add_event)
         UserRole.ADMIN -> stringResource(R.string.dash_admin_orders_action)
-        UserRole.USER -> stringResource(actionDestination.actionLabelRes)
+        UserRole.USER, UserRole.SELLER -> stringResource(actionDestination.actionLabelRes)
     }
 
     HeroCard(

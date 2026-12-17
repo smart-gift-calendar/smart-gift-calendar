@@ -21,6 +21,12 @@ enum class CompanyEventType(val labelRes: Int) {
 /** Default author of catalogue rows seeded by the app rather than by a real seller. */
 const val DEFAULT_SELLER_NAME = "فروشگاه هوشمند"
 
+/** Display name of the seeded seller account and of the demo rows it owns. */
+const val DEMO_SELLER_NAME = "فروشنده نمایشی"
+const val DEMO_SELLER_EMAIL = "seller@smartgift.app"
+const val DEMO_SELLER_PASSWORD = "1234"
+const val ROLE_SELLER = "seller"
+
 /**
  * SQL-quoted [DEFAULT_SELLER_NAME], shared by the Room entity annotation and the 3 → 4 migration.
  *
@@ -65,8 +71,12 @@ data class Gift(
     val description: String,
     val price: Long,
     val category: String = "",
-    /** Who listed the gift; used by the seller area to show only that person's items. */
-    val sellerName: String = DEFAULT_SELLER_NAME
+    /** Who listed the gift; used by the seller panel to show only that person's items. */
+    val sellerName: String = DEFAULT_SELLER_NAME,
+    /** Local path of the product photo in the app's private storage, or blank for the fallback. */
+    val imageUrl: String = "",
+    /** Account id of the seller who owns the gift; null for the built-in shop catalogue. */
+    val sellerId: String? = null
 )
 
 /** Order lifecycle from placement to delivery. */

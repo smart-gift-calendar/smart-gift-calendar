@@ -19,6 +19,7 @@ import com.smartgiftcalendar.app.ui.dashboard.ChartMonth
 import com.smartgiftcalendar.app.ui.dashboard.DashboardUiState
 import com.smartgiftcalendar.app.ui.dashboard.OccasionUi
 import com.smartgiftcalendar.app.ui.invite.InviteUiState
+import com.smartgiftcalendar.app.ui.seller.SellerUiState
 import com.smartgiftcalendar.app.ui.shop.ShopUiState
 import java.time.LocalDate
 
@@ -183,7 +184,31 @@ object ScreenshotFixtures {
             activeDiscountCount = 2,
             giftCount = 3
         )
+        UserRole.SELLER -> DashboardUiState(
+            role = role,
+            latestOrder = pendingOrder,
+            recentOrders = listOf(pendingOrder),
+            today = today,
+            chart = ordersChart,
+            ordersCount = 1,
+            pendingCount = 1,
+            giftCount = 3
+        )
     }
+
+    val seller: SellerUiState = SellerUiState(
+        sellerName = "??????? ??????",
+        isLoading = false,
+        gifts = listOf(flowers, chocolates, watch),
+        orders = listOf(pendingOrder, processingOrder),
+        productCount = 3,
+        activeCount = 3,
+        orderCount = 2,
+        newOrderCount = 1,
+        processingOrderCount = 1,
+        completedOrderCount = 0,
+        salesTotal = 0
+    )
 
     val calendar: CalendarUiState = CalendarUiState(
         today = today,

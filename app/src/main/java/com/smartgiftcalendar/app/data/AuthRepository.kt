@@ -2,6 +2,7 @@ package com.smartgiftcalendar.app.data
 
 import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.data.local.PasswordHasher
+import com.smartgiftcalendar.app.data.model.ROLE_SELLER
 import com.smartgiftcalendar.app.data.local.dao.UserDao
 import com.smartgiftcalendar.app.data.local.entity.User
 import kotlinx.coroutines.flow.Flow
@@ -30,11 +31,18 @@ enum class UserRole(
         labelRes = R.string.role_company,
         panelTitleRes = R.string.panel_company_title,
         panelSubtitleRes = R.string.panel_company_subtitle
+    ),
+    SELLER(
+        labelRes = R.string.role_seller,
+        panelTitleRes = R.string.panel_seller_title,
+        panelSubtitleRes = R.string.panel_seller_subtitle
     );
 
     fun canAccessAdminPanel(): Boolean = this == ADMIN
 
     fun canAccessCompanyPanel(): Boolean = this == COMPANY
+
+    fun canAccessSellerPanel(): Boolean = this == SELLER
 }
 
 /** The signed-in account, resolved from the saved session and the users table. */
@@ -135,6 +143,7 @@ class AuthRepository(
     private fun String.toUserRole(): UserRole = when (lowercase()) {
         ROLE_ADMIN -> UserRole.ADMIN
         ROLE_COMPANY -> UserRole.COMPANY
+        ROLE_SELLER -> UserRole.SELLER
         else -> UserRole.USER
     }
 

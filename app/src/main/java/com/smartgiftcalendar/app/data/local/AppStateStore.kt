@@ -107,6 +107,8 @@ internal object AppStateJson {
         .put("price", price)
         .put("category", category)
         .put("sellerName", sellerName)
+        .put("imageUrl", imageUrl)
+        .put("sellerId", sellerId)
 
     private fun Order.toJson() = JSONObject()
         .put("id", id)
@@ -157,7 +159,9 @@ internal object AppStateJson {
         price = optLong("price"),
         category = optString("category"),
         // Old snapshots have no seller field; they belong to the built-in catalogue.
-        sellerName = optString("sellerName", DEFAULT_SELLER_NAME)
+        sellerName = optString("sellerName", DEFAULT_SELLER_NAME),
+        imageUrl = optString("imageUrl"),
+        sellerId = optString("sellerId").takeIf { it.isNotBlank() }
     )
 
     private fun JSONObject.toOrder() = Order(

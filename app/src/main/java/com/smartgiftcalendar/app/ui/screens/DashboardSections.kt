@@ -51,6 +51,7 @@ import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.ui.AppDestination
 import com.smartgiftcalendar.app.ui.components.AppCard
+import com.smartgiftcalendar.app.ui.components.GiftImage
 import com.smartgiftcalendar.app.ui.components.Pill
 import com.smartgiftcalendar.app.ui.components.SectionHeader
 import com.smartgiftcalendar.app.ui.components.jalaliDay
@@ -142,6 +143,7 @@ internal fun KpiGrid(uiState: DashboardUiState) {
                 kpiAccents[3].second
             )
         )
+        UserRole.SELLER -> emptyList()
         UserRole.ADMIN -> listOf(
             KpiSpec(
                 Icons.Filled.ReceiptLong,
@@ -319,6 +321,8 @@ internal fun OrderTrackingCard(order: Order?) {
                 )
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    GiftImage(imageUrl = order.gift.imageUrl, modifier = Modifier.size(44.dp))
+                    Spacer(modifier = Modifier.width(Spacing.sm))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(
@@ -380,6 +384,8 @@ internal fun RecentOrdersSection(orders: List<Order>, onViewAll: () -> Unit) {
                             .padding(horizontal = Spacing.md, vertical = Spacing.sm),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        GiftImage(imageUrl = order.gift.imageUrl, modifier = Modifier.size(38.dp))
+                        Spacer(modifier = Modifier.width(Spacing.sm))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = stringResource(
