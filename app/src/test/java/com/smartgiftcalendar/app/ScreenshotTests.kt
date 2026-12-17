@@ -139,7 +139,7 @@ class ScreenshotTests {
                     GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
                 },
                 onDeactivateGift = { GiftActionResult.Failure(GiftAccessError.NOT_FOUND) },
-                onAdvanceOrder = { _, _ -> true }
+                onAdvanceOrder = { _ -> true }
             )
         }
     }
@@ -196,7 +196,7 @@ class ScreenshotTests {
                             GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
                         },
                         onDeactivateGift = { GiftActionResult.Failure(GiftAccessError.NOT_FOUND) },
-                        onAdvanceOrder = { _, _ -> true }
+                        onAdvanceOrder = { _ -> true }
                     )
                 }
             }

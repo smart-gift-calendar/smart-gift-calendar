@@ -197,13 +197,17 @@ object ScreenshotFixtures {
     }
 
     val seller: SellerUiState = SellerUiState(
-        sellerName = "فروشنده نمایشی",
+        sellerName = "??????? ??????",
+        isLoading = false,
         gifts = listOf(flowers, chocolates, watch),
         orders = listOf(pendingOrder, processingOrder),
         productCount = 3,
         activeCount = 3,
         orderCount = 2,
-        salesTotal = pendingOrder.total + processingOrder.total
+        newOrderCount = 1,
+        processingOrderCount = 1,
+        completedOrderCount = 0,
+        salesTotal = 0
     )
 
     val calendar: CalendarUiState = CalendarUiState(

@@ -92,7 +92,8 @@ fun SellerScreen(
         imageUrl: String
     ) -> GiftActionResult,
     onDeactivateGift: (String) -> GiftActionResult,
-    onAdvanceOrder: (String, OrderStatus) -> Boolean,
+    onAdvanceOrder: (String) -> Boolean,
+    onSelectOrder: (String?) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -122,7 +123,11 @@ fun SellerScreen(
                     onSaveGift = onSaveGift,
                     onDeactivateGift = onDeactivateGift
                 )
-                else -> SellerOrders(uiState = uiState, onAdvanceOrder = onAdvanceOrder)
+                else -> SellerOrders(
+                uiState = uiState,
+                onAdvanceOrder = onAdvanceOrder,
+                onSelectOrder = onSelectOrder
+            )
             }
         }
     }
@@ -181,60 +186,85 @@ private fun SellerDashboard(uiState: SellerUiState) {
                 )
             }
         }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                SellerStat(
-                    icon = Icons.Filled.Inventory2,
-                    value = uiState.productCount.toPersianDigits(),
-                    label = stringResource(R.string.seller_kpi_products),
-                    modifier = Modifier.weight(1f)
-                )
-                SellerStat(
-                    icon = Icons.Filled.CardGiftcard,
-                    value = uiState.activeCount.toPersianDigits(),
-                    label = stringResource(R.string.seller_kpi_active),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
-            ) {
-                SellerStat(
-                    icon = Icons.Filled.ReceiptLong,
-                    value = uiState.orderCount.toPersianDigits(),
-                    label = stringResource(R.string.seller_kpi_orders),
-                    modifier = Modifier.weight(1f)
-                )
-                SellerStat(
-                    icon = Icons.Filled.CheckCircle,
-                    value = uiState.salesTotal.compactToman(),
-                    label = stringResource(R.string.seller_kpi_sales),
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        item {
-            SectionHeader(title = stringResource(R.string.seller_recent_orders))
-        }
-        if (uiState.orders.isEmpty()) {
+
+        if (uiState.isLoading) {
             item {
-                AppCard {
-                    Text(
-                        text = stringResource(R.string.seller_no_orders),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                EmptyState(
+                    icon = Icons.Filled.ReceiptLong,
+                    title = stringResource(R.string.seller_loading),
+                    body = stringResource(R.string.seller_dashboard_hint)
+                )
+            }
+        } else {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    SellerStat(
+                        icon = Icons.Filled.Inventory2,
+                        value = uiState.productCount.toPersianDigits(),
+                        label = stringResource(R.string.seller_kpi_products),
+                        modifier = Modifier.weight(1f)
+                    )
+                    SellerStat(
+                        icon = Icons.Filled.CheckCircle,
+                        value = uiState.newOrderCount.toPersianDigits(),
+                        label = stringResource(R.string.seller_kpi_new_orders),
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
-        } else {
-            items(uiState.orders.take(3), key = { it.id }) { order ->
-                SellerOrderCard(order = order, compact = true)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sm)
+                ) {
+                    SellerStat(
+                        icon = Icons.Filled.ReceiptLong,
+                        value = uiState.processingOrderCount.toPersianDigits(),
+                        label = stringResource(R.string.seller_kpi_processing_orders),
+                        modifier = Modifier.weight(1f)
+                    )
+                    SellerStat(
+                        icon = Icons.Filled.CardGiftcard,
+                        value = uiState.completedOrderCount.toPersianDigits(),
+                        label = stringResource(R.string.seller_kpi_completed_orders),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            item {
+                AppCard(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+                    Text(
+                        text = stringResource(R.string.seller_kpi_sales),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = uiState.salesTotal.compactToman(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
+            item {
+                SectionHeader(title = stringResource(R.string.seller_recent_orders))
+            }
+            if (uiState.orders.isEmpty()) {
+                item {
+                    AppCard {
+                        Text(
+                            text = stringResource(R.string.seller_no_orders),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else {
+                items(uiState.orders.take(3), key = { it.id }) { order ->
+                    SellerOrderCard(order = order, compact = true, selected = false)
+                }
             }
         }
     }
@@ -474,7 +504,15 @@ private fun SellerProducts(
             SectionHeader(title = stringResource(R.string.seller_my_products))
         }
 
-        if (uiState.gifts.isEmpty()) {
+        if (uiState.isLoading) {
+            item {
+                EmptyState(
+                    icon = Icons.Filled.CardGiftcard,
+                    title = stringResource(R.string.seller_loading),
+                    body = stringResource(R.string.seller_dashboard_hint)
+                )
+            }
+        } else if (uiState.gifts.isEmpty()) {
             item {
                 AppCard {
                     EmptyState(
@@ -551,8 +589,13 @@ private fun SellerProducts(
 @Composable
 private fun SellerOrders(
     uiState: SellerUiState,
-    onAdvanceOrder: (String, OrderStatus) -> Boolean
+    onAdvanceOrder: (String) -> Boolean,
+    onSelectOrder: (String?) -> Unit
 ) {
+    var statusFeedback by remember { mutableStateOf<String?>(null) }
+    val successMessage = stringResource(R.string.seller_status_updated)
+    val failureMessage = stringResource(R.string.seller_status_update_failed)
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(Spacing.md),
@@ -561,7 +604,16 @@ private fun SellerOrders(
         item {
             SectionHeader(title = stringResource(R.string.seller_my_orders))
         }
-        if (uiState.orders.isEmpty()) {
+
+        if (uiState.isLoading) {
+            item {
+                EmptyState(
+                    icon = Icons.Filled.ReceiptLong,
+                    title = stringResource(R.string.seller_loading),
+                    body = stringResource(R.string.seller_dashboard_hint)
+                )
+            }
+        } else if (uiState.orders.isEmpty()) {
             item {
                 EmptyState(
                     icon = Icons.Filled.ReceiptLong,
@@ -570,11 +622,38 @@ private fun SellerOrders(
                 )
             }
         } else {
+            val selected = uiState.selectedOrder
+            if (selected != null) {
+                item {
+                    SellerOrderDetailCard(
+                        order = selected,
+                        onAdvance = {
+                            val ok = onAdvanceOrder(selected.id)
+                            statusFeedback = if (ok) successMessage else failureMessage
+                        },
+                        onClose = { onSelectOrder(null) }
+                    )
+                }
+            }
+
+            statusFeedback?.let { message ->
+                item {
+                    AppCard(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+                        Text(text = message, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+
             items(uiState.orders, key = { it.id }) { order ->
                 SellerOrderCard(
                     order = order,
                     compact = false,
-                    onAdvance = { status -> onAdvanceOrder(order.id, status) }
+                    selected = uiState.selectedOrderId == order.id,
+                    onClick = { onSelectOrder(order.id) },
+                    onAdvance = {
+                        val ok = onAdvanceOrder(order.id)
+                        statusFeedback = if (ok) successMessage else failureMessage
+                    }
                 )
             }
         }
@@ -582,10 +661,10 @@ private fun SellerOrders(
 }
 
 @Composable
-private fun SellerOrderCard(
+private fun SellerOrderDetailCard(
     order: Order,
-    compact: Boolean,
-    onAdvance: (OrderStatus) -> Unit = {}
+    onAdvance: () -> Unit,
+    onClose: () -> Unit
 ) {
     val nextStatus = when (order.status) {
         OrderStatus.PENDING -> OrderStatus.PROCESSING
@@ -600,7 +679,83 @@ private fun SellerOrderCard(
         OrderStatus.DELIVERED -> JoyfulColors.mintContainer to JoyfulColors.mintInk
     }
 
-    AppCard {
+    AppCard(containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.seller_order_details),
+                style = MaterialTheme.typography.titleMedium
+            )
+            TextButton(onClick = onClose) { Text(stringResource(R.string.cancel)) }
+        }
+        DetailRow(label = stringResource(R.string.seller_order_product), value = order.gift.name)
+        DetailRow(label = stringResource(R.string.seller_order_customer), value = order.customerName)
+        DetailRow(label = stringResource(R.string.seller_order_recipient), value = order.recipientName)
+        DetailRow(label = stringResource(R.string.seller_order_amount), value = order.total.toToman())
+        DetailRow(label = stringResource(R.string.seller_order_date), value = jalaliLabel(order.createdAt))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+            Text(
+                text = stringResource(R.string.seller_order_status),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Pill(
+                text = stringResource(order.status.labelRes),
+                container = accent.first,
+                contentColor = accent.second
+            )
+        }
+        if (nextStatus != null) {
+            Button(onClick = onAdvance, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.advance_order, stringResource(nextStatus.labelRes)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(text = value, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun SellerOrderCard(
+    order: Order,
+    compact: Boolean,
+    selected: Boolean = false,
+    onClick: () -> Unit = {},
+    onAdvance: () -> Unit = {}
+) {
+    val nextStatus = when (order.status) {
+        OrderStatus.PENDING -> OrderStatus.PROCESSING
+        OrderStatus.PROCESSING -> OrderStatus.SHIPPED
+        OrderStatus.SHIPPED -> OrderStatus.DELIVERED
+        OrderStatus.DELIVERED -> null
+    }
+    val accent = when (order.status) {
+        OrderStatus.PENDING -> JoyfulColors.amberContainer to JoyfulColors.amberInk
+        OrderStatus.PROCESSING -> JoyfulColors.skyContainer to JoyfulColors.skyInk
+        OrderStatus.SHIPPED -> JoyfulColors.lavenderContainer to JoyfulColors.lavenderInk
+        OrderStatus.DELIVERED -> JoyfulColors.mintContainer to JoyfulColors.mintInk
+    }
+
+    AppCard(
+        modifier = if (!compact) Modifier.clickable { onClick() } else Modifier,
+        containerColor = if (selected) MaterialTheme.colorScheme.surfaceVariant else MaterialTheme.colorScheme.surface
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             GiftImage(imageUrl = order.gift.imageUrl, modifier = Modifier.size(44.dp))
             Spacer(modifier = Modifier.width(Spacing.sm))
@@ -642,13 +797,13 @@ private fun SellerOrderCard(
         }
         if (nextStatus != null && !compact) {
             Button(
-                onClick = { onAdvance(nextStatus) },
+                onClick = onAdvance,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.advance_order, stringResource(nextStatus.labelRes)))
             }
         }
-        if (order.status == OrderStatus.DELIVERED) {
+        if (order.status == OrderStatus.DELIVERED && !compact) {
             Text(
                 text = stringResource(R.string.status_delivered),
                 style = MaterialTheme.typography.labelMedium,

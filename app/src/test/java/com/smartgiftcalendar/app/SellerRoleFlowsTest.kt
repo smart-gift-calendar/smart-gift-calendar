@@ -286,6 +286,35 @@ class SellerRoleFlowsTest {
         }
     }
 
+    @Test
+    fun sellerDashboardCountsReflectOnlyOwnRealOrdersAndProducts() {
+        val repository = newRepository()
+
+        val ownGift = (repository.addGift(sellerA, "???? ?? ??", "?? ????", 2_000_000)
+            as GiftActionResult.Success).gift
+        val otherGift = (repository.addGift(sellerB, "???? ?????", "?????", 1_500_000)
+            as GiftActionResult.Success).gift
+
+        val ownPending = repository.placeOrder("????", ownGift.id, "????", "")!!
+        val ownProcessing = repository.placeOrder("????", ownGift.id, "???", "")!!
+        val ownDelivered = repository.placeOrder("????", ownGift.id, "????", "")!!
+        repository.placeOrder("????", otherGift.id, "?????", "") // belongs to other seller
+
+        assertTrue(repository.updateOrderStatus(sellerA, ownProcessing.id, OrderStatus.PROCESSING))
+        assertTrue(repository.updateOrderStatus(sellerA, ownDelivered.id, OrderStatus.DELIVERED))
+
+        val myProducts = repository.state.value.gifts.filter { it.sellerId == sellerA.userId }
+        val myOrders = repository.state.value.orders.filter { it.gift.sellerId == sellerA.userId }
+
+        assertEquals(1, myProducts.size)
+        assertEquals(3, myOrders.size)
+        assertEquals(1, myOrders.count { it.status == OrderStatus.PENDING })
+        assertEquals(1, myOrders.count { it.status == OrderStatus.PROCESSING })
+        assertEquals(1, myOrders.count { it.status == OrderStatus.DELIVERED })
+        assertTrue(myOrders.none { it.gift.sellerId == sellerB.userId })
+        assertEquals(ownPending.id, myOrders.single { it.status == OrderStatus.PENDING }.id)
+    }
+
     /** In-memory replacement for the Room store, so the flow runs fast on the JVM. */
     private class FakeStore(var saved: AppState? = null) : AppStateStore {
         override suspend fun load(): AppState? = saved

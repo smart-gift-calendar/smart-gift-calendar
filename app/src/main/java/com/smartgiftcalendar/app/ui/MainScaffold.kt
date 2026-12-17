@@ -137,7 +137,8 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
                         uiState = uiState,
                         onSaveGift = viewModel::saveGift,
                         onDeactivateGift = viewModel::deactivateGift,
-                        onAdvanceOrder = viewModel::advanceOrder
+                        onAdvanceOrder = viewModel::advanceOrderStatus,
+                        onSelectOrder = viewModel::selectOrder
                     )
                 } else {
                     AccessDenied()
