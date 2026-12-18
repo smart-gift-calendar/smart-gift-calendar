@@ -30,6 +30,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.LocalDate
+import kotlinx.coroutines.flow.first
+import com.smartgiftcalendar.app.data.repository.AppRepository
 
 /**
  * The seller role flow and its access rules, driven through the same repository the panel uses.
@@ -216,6 +218,12 @@ class SellerRoleFlowsTest {
         assertEquals(sellerA.name, restored.sellerName)
     }
 
+    /** Waits until a repository has finished loading from Room (every account switch reloads). */
+    private suspend fun AppRepository.awaitRestored(): AppRepository {
+        isRestored.first { it }
+        return this
+    }
+
     /**
      * A seller sees only the orders that contain their own product (from any user), never the
      * other users' calendars/profiles, and the separation survives a repository recreation.
@@ -245,7 +253,7 @@ class SellerRoleFlowsTest {
             factory.flushAll()
 
             // User has personal calendar data and places orders for both sellers.
-            val userRepo = factory.forUser(user) // refreshes to see global gifts
+            val userRepo = factory.forUser(user).awaitRestored() // refreshes to see global gifts
             userRepo.addBirthday("مامان", BirthdayRelation.FAMILY, today.plusDays(2), "یادداشت تولد")
             val myOrder = userRepo.placeOrder("کاربر عادی", myGift.id, "مادر", "")!!
             val otherOrder = userRepo.placeOrder("کاربر عادی", otherGift.id, "پدر", "")!!
@@ -253,7 +261,7 @@ class SellerRoleFlowsTest {
             factory.flushAll()
 
             // Seller sees only the order containing their own product.
-            val sellerState = factory.forUser(seller).state.value
+            val sellerState = factory.forUser(seller).awaitRestored().state.value
             assertTrue(sellerState.orders.any { it.id == myOrder.id })
             assertFalse(sellerState.orders.any { it.id == otherOrder.id })
             // Seller must not see the user's calendar/profile personal data.
@@ -261,24 +269,24 @@ class SellerRoleFlowsTest {
             assertEquals("فروشنده‌ی نمایشی", sellerState.profile.name)
 
             // User's own calendar is intact.
-            val userState = factory.forUser(user).state.value
+            val userState = factory.forUser(user).awaitRestored().state.value
             assertEquals(listOf("مامان"), userState.birthdays.map { it.name })
             assertTrue(userState.orders.any { it.id == myOrder.id })
             assertTrue(userState.orders.any { it.id == otherOrder.id })
 
             // Seller can advance status of the visible (other user's) order.
-            assertTrue(factory.forUser(seller).updateOrderStatus(sellerActor, myOrder.id, OrderStatus.PROCESSING))
+            assertTrue(factory.forUser(seller).awaitRestored().updateOrderStatus(sellerActor, myOrder.id, OrderStatus.PROCESSING))
             factory.flushAll()
 
             // Recreate factory (fresh repositories) - data must persist.
             val factory2 = AppRepositoryFactory(database = db, currentDate = { today })
-            val sellerState2 = factory2.forUser(seller).state.value
+            val sellerState2 = factory2.forUser(seller).awaitRestored().state.value
             val visible = sellerState2.orders.filter { it.gift.sellerId == seller.id.toString() }
             assertEquals(listOf(myOrder.id), visible.map { it.id })
             assertEquals(OrderStatus.PROCESSING, visible.single().status)
             assertTrue(sellerState2.birthdays.isEmpty())
 
-            val userState2 = factory2.forUser(user).state.value
+            val userState2 = factory2.forUser(user).awaitRestored().state.value
             assertEquals(listOf("مامان"), userState2.birthdays.map { it.name })
             assertEquals(OrderStatus.PROCESSING, userState2.orders.single { it.id == myOrder.id }.status)
         } finally {
