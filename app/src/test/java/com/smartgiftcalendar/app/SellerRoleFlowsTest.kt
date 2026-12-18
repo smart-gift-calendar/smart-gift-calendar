@@ -254,9 +254,27 @@ class SellerRoleFlowsTest {
 
             // User has personal calendar data and places orders for both sellers.
             val userRepo = factory.forUser(user).awaitRestored() // refreshes to see global gifts
+            val myGiftId = userRepo.state.value.gifts
+                .singleOrNull { it.sellerId == seller.id.toString() && it.name == myGift.name }
+                ?.id
+                ?: error(
+                    "Seller A gift not found in restored user catalogue; gifts=" +
+                        userRepo.state.value.gifts.map { "${it.name}|seller=${it.sellerId}|id=${it.id}" }
+                )
+            val otherGiftId = userRepo.state.value.gifts
+                .singleOrNull { it.sellerId == otherSeller.id.toString() && it.name == otherGift.name }
+                ?.id
+                ?: error(
+                    "Seller B gift not found in restored user catalogue; gifts=" +
+                        userRepo.state.value.gifts.map { "${it.name}|seller=${it.sellerId}|id=${it.id}" }
+                )
             userRepo.addBirthday("مامان", BirthdayRelation.FAMILY, today.plusDays(2), "یادداشت تولد")
-            val myOrder = userRepo.placeOrder("کاربر عادی", myGift.id, "مادر", "")!!
-            val otherOrder = userRepo.placeOrder("کاربر عادی", otherGift.id, "پدر", "")!!
+            val myOrder = requireNotNull(userRepo.placeOrder("کاربر عادی", myGiftId, "مادر", "")) {
+                "Expected order for seller A gift to be placed (giftId=$myGiftId)"
+            }
+            val otherOrder = requireNotNull(userRepo.placeOrder("کاربر عادی", otherGiftId, "پدر", "")) {
+                "Expected order for seller B gift to be placed (giftId=$otherGiftId)"
+            }
 
             factory.flushAll()
 
