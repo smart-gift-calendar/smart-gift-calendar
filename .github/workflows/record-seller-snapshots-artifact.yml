@@ -1,0 +1,48 @@
+﻿name: Record seller snapshots (artifact only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why recording is needed
+        required: false
+        default: seller UI snapshot refresh
+
+permissions:
+  contents: read
+
+jobs:
+  record-seller-snapshots:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Record only seller snapshots
+        run: |
+          gradle :app:recordPaparazziDebug \
+            --tests "com.smartgiftcalendar.app.ScreenshotTests.sellerScreen" \
+            --tests "com.smartgiftcalendar.app.ScreenshotTests.mainScaffoldSeller" \
+            --stacktrace
+
+      - name: Upload recorded seller snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: seller-snapshots
+          if-no-files-found: error
+          path: |
+            app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_sellerScreen.png
+            app/src/test/snapshots/images/com.smartgiftcalendar.app_ScreenshotTests_mainScaffoldSeller.png
+
