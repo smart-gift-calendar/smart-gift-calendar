@@ -130,6 +130,12 @@ class RoomPanelStateStore(
             }
             val giftRowIds = HashMap<GiftKey, Long>()
 
+            fun canManageGift(rowSellerId: Long?): Boolean = when {
+                isAdmin -> true
+                sellerId != null -> rowSellerId == sellerId
+                else -> false
+            }
+
             suspend fun storeGift(gift: Gift, active: Boolean): Long {
                 val key = gift.contentKey()
                 giftRowIds[key]?.let { return it }
@@ -137,7 +143,10 @@ class RoomPanelStateStore(
                 val existing = knownGiftRows[key]
                 val rowId = if (existing != null) {
                     val sellerIdValue = gift.sellerId?.toLongOrNull()
-                    if (existing.active != active ||
+                    // A stale snapshot must not flip active state for a gift this writer cannot manage.
+                    val targetActive =
+                        if (canManageGift(existing.sellerId)) active else existing.active
+                    if (existing.active != targetActive ||
                         existing.name != gift.name ||
                         existing.description != gift.description ||
                         existing.price != gift.price ||
@@ -155,7 +164,7 @@ class RoomPanelStateStore(
                                 sellerName = gift.sellerName,
                                 imageUrl = gift.imageUrl,
                                 sellerId = sellerIdValue,
-                                active = active
+                                active = targetActive
                             )
                         )
                     }
@@ -178,9 +187,11 @@ class RoomPanelStateStore(
 
             // A gift removed from the catalogue is archived instead of deleted, so old orders keep
             // a valid foreign key. No order history means the row can safely disappear from the UI.
+            // Only deactivate rows this account is allowed to manage; another account's stale
+            // snapshot must never archive someone else's (or a shared) product.
             existingGifts.forEach { row ->
                 val key = row.contentKey()
-                if (row.active && key !in catalogueKeys && key !in orderGiftKeys) {
+                if (row.active && canManageGift(row.sellerId) && key !in catalogueKeys && key !in orderGiftKeys) {
                     giftDao.update(row.copy(active = false))
                 }
             }

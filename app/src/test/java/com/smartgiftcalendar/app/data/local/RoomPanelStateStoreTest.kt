@@ -206,6 +206,219 @@ class RoomPanelStateStoreTest {
         }
     }
 
+    @Test
+    fun sellerSaveDoesNotDeactivateAnotherSellersActiveProduct() {
+        runBlocking {
+            val sellerAId = insertUser("seller-a@smartgift.app", "seller")
+            val sellerBId = insertUser("seller-b@smartgift.app", "seller")
+            val sellerAStore = storeFor(ownerId = sellerAId, sellerId = sellerAId, name = "فروشنده الف")
+            val sellerBStore = storeFor(ownerId = sellerBId, sellerId = sellerBId, name = "فروشنده ب")
+
+            val sellerAGift = Gift(
+                id = "seller-a-gift",
+                name = "گل رز",
+                description = "تازه",
+                price = 1000,
+                category = "flowers",
+                sellerName = "فروشنده الف",
+                sellerId = sellerAId.toString()
+            )
+            val sellerBGift = Gift(
+                id = "seller-b-gift",
+                name = "شکلات",
+                description = "تلخ",
+                price = 2000,
+                category = "sweets",
+                sellerName = "فروشنده ب",
+                sellerId = sellerBId.toString()
+            )
+
+            sellerAStore.save(AppState(profile = UserProfile("فروشنده الف", "A1"), gifts = listOf(sellerAGift)))
+            sellerAStore.flush()
+
+            // Seller B has a stale snapshot (does not include A's gift) and saves its own product.
+            sellerBStore.save(AppState(profile = UserProfile("فروشنده ب", "B1"), gifts = listOf(sellerBGift)))
+            sellerBStore.flush()
+
+            val loadedA = storeFor(ownerId = sellerAId, sellerId = sellerAId, name = "فروشنده الف").load()
+            val loadedB = storeFor(ownerId = sellerBId, sellerId = sellerBId, name = "فروشنده ب").load()
+
+            assertEquals(listOf("گل رز"), loadedA?.gifts?.map { it.name })
+            assertEquals(listOf(sellerAId.toString()), loadedA?.gifts?.map { it.sellerId })
+            assertEquals(setOf("گل رز", "شکلات"), loadedB?.gifts?.map { it.name }?.toSet())
+        }
+    }
+
+    @Test
+    fun staleOrderSnapshotDoesNotDeactivateAnotherSellersActiveProduct() {
+        runBlocking {
+            val sellerAId = insertUser("seller-a2@smartgift.app", "seller")
+            val sellerBId = insertUser("seller-b2@smartgift.app", "seller")
+            val sellerAStore = storeFor(ownerId = sellerAId, sellerId = sellerAId, name = "فروشنده الف")
+            val sellerBStore = storeFor(ownerId = sellerBId, sellerId = sellerBId, name = "فروشنده ب")
+
+            val sellerAGift = Gift(
+                id = "seller-a-gift-2",
+                name = "گل رز",
+                description = "تازه",
+                price = 1000,
+                category = "flowers",
+                sellerName = "فروشنده الف",
+                sellerId = sellerAId.toString()
+            )
+            sellerAStore.save(AppState(profile = UserProfile("فروشنده الف", "A2"), gifts = listOf(sellerAGift)))
+            sellerAStore.flush()
+
+            // Stale seller-B snapshot references A's gift in an order but omits it from catalogue.
+            val staleOrder = Order(
+                id = "stale-order",
+                customerName = "خریدار",
+                gift = sellerAGift,
+                recipientName = "گیرنده",
+                createdAt = today,
+                status = OrderStatus.PENDING
+            )
+            sellerBStore.save(
+                AppState(
+                    profile = UserProfile("فروشنده ب", "B2"),
+                    gifts = emptyList(),
+                    orders = listOf(staleOrder)
+                )
+            )
+            sellerBStore.flush()
+
+            val loadedA = storeFor(ownerId = sellerAId, sellerId = sellerAId, name = "فروشنده الف").load()
+            val activeRows = database.giftDao().getAll().filter { it.active }
+
+            assertEquals(listOf("گل رز"), loadedA?.gifts?.map { it.name })
+            assertTrue(activeRows.any { it.name == "گل رز" && it.sellerId == sellerAId })
+        }
+    }
+
+    @Test
+    fun sellerSaveDoesNotDeactivateNullSellerPublicProduct() {
+        runBlocking {
+            val adminId = insertUser("admin-public@smartgift.app", "admin")
+            val sellerId = insertUser("seller-public@smartgift.app", "seller")
+            val adminStore = storeFor(ownerId = adminId, isAdmin = true, name = "ادمین")
+            val sellerStore = storeFor(ownerId = sellerId, sellerId = sellerId, name = "فروشنده")
+
+            val publicGift = Gift(
+                id = "public-gift",
+                name = "هدیه عمومی",
+                description = "نمونه",
+                price = 500,
+                category = "general",
+                sellerName = "Smart Gift Calendar",
+                sellerId = null
+            )
+            adminStore.save(AppState(profile = UserProfile("ادمین", "ADMIN1"), gifts = listOf(publicGift)))
+            adminStore.flush()
+
+            // Seller stale snapshot does not include the public gift.
+            sellerStore.save(AppState(profile = UserProfile("فروشنده", "S1"), gifts = emptyList()))
+            sellerStore.flush()
+
+            val loadedAdmin = storeFor(ownerId = adminId, isAdmin = true, name = "ادمین").load()
+            assertEquals(listOf("هدیه عمومی"), loadedAdmin?.gifts?.map { it.name })
+            assertEquals(listOf(null), loadedAdmin?.gifts?.map { it.sellerId })
+        }
+    }
+
+    @Test
+    fun adminCanDeactivateProductAndOrderHistoryRemainsReadable() {
+        runBlocking {
+            val adminId = insertUser("admin-deactivate@smartgift.app", "admin")
+            val adminStore = storeFor(ownerId = adminId, isAdmin = true, name = "ادمین")
+
+            val gift = Gift(
+                id = "admin-gift",
+                name = "محصول ادمین",
+                description = "قابل حذف",
+                price = 700,
+                category = "general",
+                sellerName = "Smart Gift Calendar",
+                sellerId = null
+            )
+            val orderedGift = Gift(
+                id = "ordered-gift",
+                name = "محصول سفارش‌شده",
+                description = "دارای سابقه",
+                price = 900,
+                category = "general",
+                sellerName = "Smart Gift Calendar",
+                sellerId = null
+            )
+            val order = Order(
+                id = "order-history",
+                customerName = "سارا",
+                gift = orderedGift,
+                recipientName = "مادر",
+                createdAt = today.minusDays(1),
+                status = OrderStatus.DELIVERED
+            )
+
+            adminStore.save(
+                AppState(
+                    profile = UserProfile("ادمین", "ADMIN2"),
+                    gifts = listOf(gift, orderedGift),
+                    orders = listOf(order)
+                )
+            )
+            adminStore.flush()
+
+            // Admin removes gift from catalogue; ordered gift remains only in order history.
+            adminStore.save(
+                AppState(
+                    profile = UserProfile("ادمین", "ADMIN2"),
+                    gifts = emptyList(),
+                    orders = listOf(order)
+                )
+            )
+            adminStore.flush()
+
+            val loaded = storeFor(ownerId = adminId, isAdmin = true, name = "ادمین").load()
+            assertTrue(loaded?.gifts.orEmpty().isEmpty())
+            assertEquals(1, loaded?.orders?.size)
+            assertEquals("محصول سفارش‌شده", loaded?.orders?.single()?.gift?.name)
+
+            val rows = database.giftDao().getAll()
+            val removed = rows.single { it.name == "محصول ادمین" }
+            val archived = rows.single { it.name == "محصول سفارش‌شده" }
+            assertTrue(!removed.active)
+            assertTrue(!archived.active)
+        }
+    }
+
+    private suspend fun insertUser(email: String, role: String): Long {
+        return database.userDao().insert(
+            User(
+                name = email.substringBefore("@"),
+                email = email,
+                passwordHash = "hash",
+                salt = "salt",
+                role = role,
+                createdAt = 0
+            )
+        )
+    }
+
+    private fun storeFor(
+        ownerId: Long,
+        name: String,
+        isAdmin: Boolean = false,
+        sellerId: Long? = null
+    ): RoomPanelStateStore {
+        return RoomPanelStateStore(
+            database = database,
+            ownerId = ownerId,
+            initialProfile = UserProfile(name = name, inviteCode = "CODE$ownerId"),
+            isAdmin = isAdmin,
+            sellerId = sellerId,
+            clock = { 1_700_000_000_000L }
+        )
+    }
+
     /**
      * [RoomPanelStateStore.save] writes on its own thread, so read until the new profile appears.
      * A fresh database returns null before the first save, which makes the wait unambiguous.

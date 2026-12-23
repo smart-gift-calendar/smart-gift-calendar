@@ -249,9 +249,6 @@ class SellerRoleFlowsTest {
             val otherActor = GiftActor(otherSeller.id.toString(), otherSeller.role, otherSeller.name)
 
             val myGift = (sellerRepo.addGift(sellerActor, "دسته گل رز", "تازه", 1000L, "flowers") as GiftActionResult.Success).gift
-            factory.flushAll()
-            factory.forUser(seller)
-            factory.forUser(otherSeller).awaitRestored()
             val otherGift = (otherSellerRepo.addGift(otherActor, "جعبه شکلات", "تازه", 2000L, "flowers") as GiftActionResult.Success).gift
             factory.flushAll()
 
