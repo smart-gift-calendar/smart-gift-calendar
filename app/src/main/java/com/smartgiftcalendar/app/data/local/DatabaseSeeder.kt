@@ -182,7 +182,5 @@ object DatabaseSeeder {
         return db.insert("users", SQLiteDatabase.CONFLICT_ABORT, values)
     }
 
-    private companion object {
-        const val ROLE_SELLER = "seller"
-    }
+    private const val ROLE_SELLER = "seller"
 }
