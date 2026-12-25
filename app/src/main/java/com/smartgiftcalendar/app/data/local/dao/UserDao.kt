@@ -39,4 +39,7 @@ interface UserDao {
 
     @Query("SELECT COUNT(*) FROM users")
     suspend fun count(): Int
+
+    @Query("SELECT * FROM users")
+    suspend fun getAll(): List<User>
 }

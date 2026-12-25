@@ -85,8 +85,8 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
     val repository = remember(container, user.id) {
         container.repositoryFactory.forUser(user)
     }
-    val factory = remember(repository, user) {
-        AppViewModelFactory(repository, user)
+    val factory = remember(repository, user, container) {
+        AppViewModelFactory(repository, user, container.rbacRepository)
     }
     val persistenceState by repository.persistenceState.collectAsState()
     val isRestored by repository.isRestored.collectAsState()
@@ -194,7 +194,7 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
 
                     // Guards are kept here as well, so a wrong role landing on these routes sees a refusal.
                     composable(AppDestinations.admin.route) {
-                        if (user.role.canAccessAdminPanel()) {
+                        if (user.roles.any { it.canAccessAdminPanel() }) {
                             val viewModel: AdminViewModel = viewModel(factory = factory)
                             val uiState by viewModel.uiState.collectAsState()
                             AdminScreen(
@@ -209,7 +209,7 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
                         }
                     }
                     composable(AppDestinations.company.route) {
-                        if (user.role.canAccessCompanyPanel()) {
+                        if (user.roles.any { it.canAccessCompanyPanel() }) {
                             val viewModel: CompanyViewModel = viewModel(factory = factory)
                             val uiState by viewModel.uiState.collectAsState()
                             CompanyScreen(
@@ -263,7 +263,7 @@ fun MainScaffoldShell(
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
-    val tabs = remember(user.role) { AppDestinations.tabsFor(user.role) }
+    val tabs = remember(user.roles) { AppDestinations.tabsFor(user.roles) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,

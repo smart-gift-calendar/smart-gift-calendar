@@ -19,6 +19,8 @@ data class User(
     val passwordHash: String,
     val salt: String,
     val role: String,
+    @ColumnInfo(name = "is_active")
+    val isActive: Boolean = true,
     @ColumnInfo(name = "created_at")
     val createdAt: Long
 )

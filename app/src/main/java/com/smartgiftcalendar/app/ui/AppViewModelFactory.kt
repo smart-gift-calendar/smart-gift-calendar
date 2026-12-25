@@ -16,7 +16,8 @@ import com.smartgiftcalendar.app.ui.shop.ShopViewModel
 /** Builds every signed-in ViewModel from the same repository, once per navigation entry. */
 class AppViewModelFactory(
     private val repository: AppRepository,
-    private val user: SessionUser
+    private val user: SessionUser,
+    private val rbacRepository: com.smartgiftcalendar.app.data.RbacRepository? = null
 ) : ViewModelProvider.Factory {
 
     private val actor = GiftActor(
@@ -35,7 +36,7 @@ class AppViewModelFactory(
         modelClass.isAssignableFrom(ShopViewModel::class.java) ->
             ShopViewModel(repository) as T
         modelClass.isAssignableFrom(AdminViewModel::class.java) ->
-            AdminViewModel(repository, actor) as T
+            AdminViewModel(repository, actor, rbacRepository) as T
         modelClass.isAssignableFrom(CompanyViewModel::class.java) ->
             CompanyViewModel(repository, user.id.toString()) as T
         modelClass.isAssignableFrom(InviteViewModel::class.java) ->

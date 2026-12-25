@@ -292,6 +292,26 @@
     <string name="advance_order">انتقال به «%1$s»</string>
     <string name="percent_off">%1$s٪ تخفیف</string>
     <string name="discount_code_exists">این کد تخفیف قبلاً ساخته شده است.</string>
+
+    <!-- RBAC / Users -->
+    <string name="users">کاربران</string>
+    <string name="roles">نقش‌ها</string>
+    <string name="permissions">مجوزها</string>
+    <string name="add_user">افزودن کاربر</string>
+    <string name="user_name">نام کاربر</string>
+    <string name="user_email">ایمیل کاربر</string>
+    <string name="user_password">رمز کاربر</string>
+    <string name="user_role_name">نام نقش</string>
+    <string name="active">فعال</string>
+    <string name="inactive">غیرفعال</string>
+    <string name="assign_role">انتساب نقش</string>
+    <string name="remove_role">حذف نقش</string>
+    <string name="create_role">ساخت نقش</string>
+    <string name="role_name">نام نقش</string>
+    <string name="permission_codes">کدهای مجوز (با کاما)</string>
+    <string name="audit_logs">گزارش حسابرسی</string>
+    <string name="no_users">کاربری وجود ندارد.</string>
+    <string name="no_roles">نقشی وجود ندارد.</string>
     <string name="retry">تلاش مجدد</string>
     <string name="persistence_load_error">بارگذاری اطلاعات ذخیره‌شده ناموفق بود. برای جلوگیری از نمایش داده‌های نادرست، لطفاً دوباره تلاش کنید.</string>
     <string name="persistence_save_error">ذخیره‌سازی اطلاعات ناموفق بود.</string>

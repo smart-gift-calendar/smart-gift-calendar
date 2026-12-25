@@ -52,7 +52,8 @@ enum class UserRole(
 data class SessionUser(
     val id: Long,
     val name: String,
-    val role: UserRole
+    val role: UserRole,
+    val roles: Set<UserRole> = setOf(role)
 )
 
 /** Why a login attempt failed. */
@@ -82,7 +83,9 @@ sealed interface SignUpResult {
  */
 class AuthRepository(
     private val userDao: UserDao,
-    private val sessionStore: SessionStore
+    private val sessionStore: SessionStore,
+    private val roleDao: com.smartgiftcalendar.app.data.local.dao.RoleDao? = null,
+    private val userRoleDao: com.smartgiftcalendar.app.data.local.dao.UserRoleDao? = null
 ) {
 
     /** The saved session, or null when nobody is signed in or the account no longer exists. */
@@ -91,7 +94,20 @@ class AuthRepository(
             null
         } else {
             userDao.getById(stored.userId)?.let { user ->
-                SessionUser(id = user.id, name = user.name, role = stored.role.toUserRole())
+                val roles = if (roleDao != null && userRoleDao != null) {
+                    userRoleDao.roleIdsForUser(user.id)
+                        .mapNotNull { roleId -> roleDao.getById(roleId)?.name?.toUserRole() }
+                        .toSet()
+                        .ifEmpty { setOf(stored.role.toUserRole()) }
+                } else {
+                    setOf(stored.role.toUserRole())
+                }
+                SessionUser(
+                    id = user.id,
+                    name = user.name,
+                    role = stored.role.toUserRole(),
+                    roles = roles
+                )
             }
         }
     }

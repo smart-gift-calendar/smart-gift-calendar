@@ -51,6 +51,10 @@ import com.smartgiftcalendar.app.core.toToman
 import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME
 import com.smartgiftcalendar.app.data.model.DiscountCode
 import com.smartgiftcalendar.app.data.model.Gift
+import com.smartgiftcalendar.app.data.local.entity.AuditLog
+import com.smartgiftcalendar.app.data.local.entity.Permission
+import com.smartgiftcalendar.app.data.local.entity.Role
+import com.smartgiftcalendar.app.data.local.entity.User
 import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.ui.admin.AdminUiState
@@ -84,13 +88,19 @@ fun AdminScreen(
     ) -> Unit,
     onDeleteGift: (id: String) -> Unit,
     onCreateDiscount: (code: String, percent: Int, expiryDate: LocalDate) -> Boolean,
+    onAddUser: (name: String, email: String, password: String, roleName: String) -> Unit = { _, _, _, _ -> },
+    onAssignRole: (userId: Long, roleId: Long) -> Unit = { _, _ -> },
+    onRemoveRole: (userId: Long, roleId: Long) -> Unit = { _, _ -> },
+    onCreateRole: (name: String, permissionCodes: List<String>) -> Unit = { _, _ -> },
+    onSetUserActive: (userId: Long, active: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val labels = listOf(
         stringResource(R.string.orders),
         stringResource(R.string.gifts),
-        stringResource(R.string.discount_codes)
+        stringResource(R.string.discount_codes),
+        stringResource(R.string.users)
     )
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -120,9 +130,20 @@ fun AdminScreen(
                         onSaveGift = onSaveGift,
                         onDeleteGift = onDeleteGift
                     )
-                    else -> DiscountsTab(
+                    2 -> DiscountsTab(
                         discounts = uiState.discounts,
                         onCreateDiscount = onCreateDiscount
+                    )
+                    else -> UsersTab(
+                        users = uiState.users,
+                        roles = uiState.roles,
+                        permissions = uiState.permissions,
+                        auditLogs = uiState.auditLogs,
+                        onAddUser = onAddUser,
+                        onAssignRole = onAssignRole,
+                        onRemoveRole = onRemoveRole,
+                        onCreateRole = onCreateRole,
+                        onSetUserActive = onSetUserActive
                     )
                 }
             }
@@ -656,6 +677,126 @@ private fun DiscountsTab(
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UsersTab(
+    users: List<User>,
+    roles: List<Role>,
+    permissions: List<Permission>,
+    auditLogs: List<AuditLog>,
+    onAddUser: (String, String, String, String) -> Unit,
+    onAssignRole: (Long, Long) -> Unit,
+    onRemoveRole: (Long, Long) -> Unit,
+    onCreateRole: (String, List<String>) -> Unit,
+    onSetUserActive: (Long, Boolean) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var roleName by remember { mutableStateOf("") }
+    var newRoleName by remember { mutableStateOf("") }
+    var newRolePermissions by remember { mutableStateOf("") }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm)
+    ) {
+        item {
+            AppCard {
+                Text(text = stringResource(R.string.add_user), style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.user_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text(stringResource(R.string.user_email)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text(stringResource(R.string.user_password)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = roleName, onValueChange = { roleName = it }, label = { Text(stringResource(R.string.user_role_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Button(onClick = {
+                    if (name.isNotBlank() && email.isNotBlank() && password.isNotBlank() && roleName.isNotBlank()) {
+                        onAddUser(name.trim(), email.trim(), password, roleName.trim())
+                        name = ""
+                        email = ""
+                        password = ""
+                        roleName = ""
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.add_user))
+                }
+            }
+        }
+
+        item {
+            AppCard {
+                Text(text = stringResource(R.string.create_role), style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(value = newRoleName, onValueChange = { newRoleName = it }, label = { Text(stringResource(R.string.role_name)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = newRolePermissions, onValueChange = { newRolePermissions = it }, label = { Text(stringResource(R.string.permission_codes)) }, modifier = Modifier.fillMaxWidth())
+                Button(onClick = {
+                    if (newRoleName.isNotBlank()) {
+                        onCreateRole(
+                            newRoleName.trim(),
+                            newRolePermissions.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+                        )
+                        newRoleName = ""
+                        newRolePermissions = ""
+                    }
+                }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.create_role))
+                }
+            }
+        }
+
+        item { SectionHeader(title = stringResource(R.string.users)) }
+        if (users.isEmpty()) {
+            item { EmptyState(icon = Icons.Filled.Search, title = stringResource(R.string.no_users), body = "") }
+        } else {
+            items(users, key = { it.id }) { user ->
+                AppCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = user.name, style = MaterialTheme.typography.titleMedium)
+                            Text(text = user.email, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = if (user.isActive) stringResource(R.string.active) else stringResource(R.string.inactive), style = MaterialTheme.typography.labelSmall)
+                        }
+                        TextButton(onClick = { onSetUserActive(user.id, !user.isActive) }) {
+                            Text(if (user.isActive) stringResource(R.string.inactive) else stringResource(R.string.active))
+                        }
+                    }
+                    roles.forEach { role ->
+                        val assigned = false
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                            Text(text = role.name, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                            TextButton(onClick = { onAssignRole(user.id, role.id) }) {
+                                Text(stringResource(R.string.assign_role))
+                            }
+                            TextButton(onClick = { onRemoveRole(user.id, role.id) }) {
+                                Text(stringResource(R.string.remove_role))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item { SectionHeader(title = stringResource(R.string.roles)) }
+        if (roles.isEmpty()) {
+            item { EmptyState(icon = Icons.Filled.Search, title = stringResource(R.string.no_roles), body = "") }
+        } else {
+            items(roles, key = { it.id }) { role ->
+                AppCard {
+                    Text(text = role.name, style = MaterialTheme.typography.titleMedium)
+                    Text(text = role.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+
+        item { SectionHeader(title = stringResource(R.string.audit_logs)) }
+        items(auditLogs, key = { it.id }) { log ->
+            AppCard {
+                Text(text = log.action, style = MaterialTheme.typography.titleSmall)
+                Text(text = "${log.targetType} #${log.targetId}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = log.details, style = MaterialTheme.typography.bodySmall)
             }
         }
     }

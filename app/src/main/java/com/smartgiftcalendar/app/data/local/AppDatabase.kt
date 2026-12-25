@@ -17,6 +17,11 @@ import com.smartgiftcalendar.app.data.local.dao.OrganizationDao
 import com.smartgiftcalendar.app.data.local.dao.PanelProfileDao
 import com.smartgiftcalendar.app.data.local.dao.PersonDao
 import com.smartgiftcalendar.app.data.local.dao.ReminderDao
+import com.smartgiftcalendar.app.data.local.dao.AuditLogDao
+import com.smartgiftcalendar.app.data.local.dao.PermissionDao
+import com.smartgiftcalendar.app.data.local.dao.RoleDao
+import com.smartgiftcalendar.app.data.local.dao.RolePermissionDao
+import com.smartgiftcalendar.app.data.local.dao.UserRoleDao
 import com.smartgiftcalendar.app.data.local.dao.UserDao
 import com.smartgiftcalendar.app.data.local.entity.CompanyEventEntity
 import com.smartgiftcalendar.app.data.local.entity.DiscountCode
@@ -29,7 +34,12 @@ import com.smartgiftcalendar.app.data.local.entity.Organization
 import com.smartgiftcalendar.app.data.local.entity.PanelProfileEntity
 import com.smartgiftcalendar.app.data.local.entity.Person
 import com.smartgiftcalendar.app.data.local.entity.Reminder
+import com.smartgiftcalendar.app.data.local.entity.AuditLog
+import com.smartgiftcalendar.app.data.local.entity.Permission
+import com.smartgiftcalendar.app.data.local.entity.Role
+import com.smartgiftcalendar.app.data.local.entity.RolePermissionEntity
 import com.smartgiftcalendar.app.data.local.entity.User
+import com.smartgiftcalendar.app.data.local.entity.UserRoleEntity
 import com.smartgiftcalendar.app.data.local.PasswordHasher
 import com.smartgiftcalendar.app.data.model.DEFAULT_SELLER_NAME_SQL
 import com.smartgiftcalendar.app.data.model.DEMO_SELLER_EMAIL
@@ -41,6 +51,11 @@ import com.smartgiftcalendar.app.data.model.ROLE_SELLER
 @Database(
     entities = [
         User::class,
+        Role::class,
+        Permission::class,
+        UserRoleEntity::class,
+        RolePermissionEntity::class,
+        AuditLog::class,
         Person::class,
         Reminder::class,
         Gift::class,
@@ -53,12 +68,17 @@ import com.smartgiftcalendar.app.data.model.ROLE_SELLER
         InviteRegistrationEntity::class,
         PanelProfileEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun userDao(): UserDao
+    abstract fun roleDao(): RoleDao
+    abstract fun permissionDao(): PermissionDao
+    abstract fun userRoleDao(): UserRoleDao
+    abstract fun rolePermissionDao(): RolePermissionDao
+    abstract fun auditLogDao(): AuditLogDao
     abstract fun personDao(): PersonDao
     abstract fun reminderDao(): ReminderDao
     abstract fun giftDao(): GiftDao
@@ -87,7 +107,7 @@ abstract class AppDatabase : RoomDatabase() {
                     DATABASE_NAME
                 )
                     .addCallback(SeedCallback())
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                     .build()
                     .also { INSTANCE = it }
             }
@@ -363,6 +383,67 @@ abstract class AppDatabase : RoomDatabase() {
                         "(SELECT id FROM users WHERE email = ?)",
                     arrayOf<Any>(DEMO_SELLER_EMAIL)
                 )
+            }
+        }
+
+        /**
+         * Version 7 adds minimal RBAC tables and an active flag on users.
+         *
+         * Existing roles are copied into user_roles, default roles and permissions are seeded,
+         * and every existing account starts active.
+         */
+        internal val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    "ALTER TABLE `users` ADD COLUMN `is_active` INTEGER NOT NULL DEFAULT 1"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `roles` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `description` TEXT NOT NULL DEFAULT '', " +
+                        "`created_at` INTEGER NOT NULL)"
+                )
+                database.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_roles_name` ON `roles` (`name`)"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `permissions` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`code` TEXT NOT NULL, `description` TEXT NOT NULL DEFAULT '', " +
+                        "`created_at` INTEGER NOT NULL)"
+                )
+                database.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_permissions_code` ON `permissions` (`code`)"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `user_roles` (" +
+                        "`user_id` INTEGER NOT NULL, `role_id` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`user_id`, `role_id`), " +
+                        "FOREIGN KEY(`user_id`) REFERENCES `users`(`id`) ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`role_id`) REFERENCES `roles`(`id`) ON DELETE CASCADE)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_user_roles_role_id` ON `user_roles` (`role_id`)"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `role_permissions` (" +
+                        "`role_id` INTEGER NOT NULL, `permission_id` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`role_id`, `permission_id`), " +
+                        "FOREIGN KEY(`role_id`) REFERENCES `roles`(`id`) ON DELETE CASCADE, " +
+                        "FOREIGN KEY(`permission_id`) REFERENCES `permissions`(`id`) ON DELETE CASCADE)"
+                )
+                database.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_role_permissions_permission_id` " +
+                        "ON `role_permissions` (`permission_id`)"
+                )
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `audit_logs` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`actor_user_id` INTEGER, `action` TEXT NOT NULL, " +
+                        "`target_type` TEXT NOT NULL, `target_id` TEXT NOT NULL, " +
+                        "`details` TEXT NOT NULL DEFAULT '', `created_at` INTEGER NOT NULL)"
+                )
+                DatabaseSeeder.seedRbac(database)
             }
         }
 
