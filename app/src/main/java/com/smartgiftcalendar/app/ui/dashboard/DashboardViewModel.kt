@@ -11,7 +11,7 @@ import com.smartgiftcalendar.app.data.repository.AppRepository
 import com.smartgiftcalendar.app.data.repository.AppState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 
@@ -43,46 +43,64 @@ data class DashboardUiState(
     val pendingCount: Int = 0,
     val activeDiscountCount: Int = 0,
     val giftCount: Int = 0,
-    val deliveredRevenue: Long = 0
+    val deliveredRevenue: Long = 0,
+    val isLoading: Boolean = false
 )
 
 /**
  * Derives everything the dashboard shows from the repository snapshot.
  *
- * The role decides which occasions count (personal birthdays, company events, or none for the
- * shop admin), and the chart switches between upcoming occasions and past orders.
+ * The role decides which occasions count (personal birthdays for USER and SELLER, company events
+ * for COMPANY, or none for the shop admin), and the chart switches between upcoming occasions and
+ * past orders. SELLER keeps its real role and owner-scoped orders while using the USER dashboard
+ * presentation.
  */
 class DashboardViewModel(
     repository: AppRepository,
-    private val role: UserRole
+    private val role: UserRole,
+    private val accountId: String? = null
 ) : ViewModel() {
 
-    val uiState: StateFlow<DashboardUiState> = repository.state
-        .map { state -> buildDashboardState(state, role) }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = buildDashboardState(repository.state.value, role)
-        )
+    val uiState: StateFlow<DashboardUiState> = combine(
+        repository.state,
+        repository.isRestored
+    ) { state, restored ->
+        buildDashboardState(state, role, accountId).copy(isLoading = !restored)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = DashboardUiState(role = role, isLoading = true)
+    )
 }
 
-private fun buildDashboardState(state: AppState, role: UserRole): DashboardUiState {
+private fun buildDashboardState(
+    state: AppState,
+    role: UserRole,
+    accountId: String? = null
+): DashboardUiState {
     val occasions: List<OccasionUi> = when (role) {
-        UserRole.USER -> state.birthdays.map {
+        UserRole.USER, UserRole.SELLER -> state.birthdays.map {
             OccasionUi(name = it.name, kindRes = it.relation.labelRes, date = it.date)
         }
         UserRole.COMPANY -> state.companyEvents.map {
             OccasionUi(name = it.employeeName, kindRes = it.type.labelRes, date = it.date)
         }
-        UserRole.ADMIN, UserRole.SELLER -> emptyList()
+        UserRole.ADMIN -> emptyList()
     }
 
     val sorted = occasions.sortedBy { OccasionDates.daysUntil(it.date) }
     val today = LocalDate.now()
-    val chart = if (role == UserRole.ADMIN || role == UserRole.SELLER) {
+    // A shared seller service brings orders for this account's products from other buyers into
+    // state.orders; the main dashboard counts only orders placed by this account.
+    val visibleOrders = when {
+        role == UserRole.ADMIN -> state.orders
+        accountId != null -> state.orders.filter { it.ownerId == accountId }
+        else -> state.orders
+    }
+    val chart = if (role == UserRole.ADMIN) {
         val months = (-5..0).toList()
         buildChart(today, months) { year, month ->
-            state.orders.count { order ->
+            visibleOrders.count { order ->
                 val created = order.createdAt.toJalali()
                 created.year == year && created.month == month
             }
@@ -101,17 +119,17 @@ private fun buildDashboardState(state: AppState, role: UserRole): DashboardUiSta
         role = role,
         nextOccasion = sorted.firstOrNull(),
         upcoming = sorted.drop(1).take(3),
-        latestOrder = state.orders.firstOrNull(),
-        recentOrders = state.orders.take(3),
+        latestOrder = visibleOrders.firstOrNull(),
+        recentOrders = visibleOrders.take(3),
         today = today,
         chart = chart,
         occasionsCount = occasions.size,
         soonCount = occasions.count { OccasionDates.daysUntil(it.date) <= 30 },
-        ordersCount = state.orders.size,
-        pendingCount = state.orders.count { it.status == OrderStatus.PENDING },
+        ordersCount = visibleOrders.size,
+        pendingCount = visibleOrders.count { it.status == OrderStatus.PENDING },
         activeDiscountCount = state.discountCodes.count { it.isUsable() },
         giftCount = state.gifts.size,
-        deliveredRevenue = state.orders
+        deliveredRevenue = visibleOrders
             .filter { it.status == OrderStatus.DELIVERED }
             .sumOf { it.total }
     )

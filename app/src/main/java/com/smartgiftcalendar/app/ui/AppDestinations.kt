@@ -64,7 +64,7 @@ internal object AppDestinations {
         // The user's hero sends them shopping for a gift, which is a task, not a tab name.
         actionLabelRes = R.string.dash_order_gift
     )
-    /** The seller panel, the only tab of the seller role. */
+    /** The shared seller service, opened from the account menu and never a bottom-bar tab. */
     val seller = AppDestination(
         route = "seller",
         labelRes = R.string.seller_area,
@@ -86,12 +86,15 @@ internal object AppDestinations {
 
     private val all = listOf(dashboard, calendar, invite, shop, seller, admin, company)
 
-    /** Bottom-bar destinations for [role], the panel home first. */
+    /**
+     * Bottom-bar destinations for [role], the panel home first.
+     *
+     * SELLER keeps its real role and permissions but uses the USER shell.
+     */
     fun tabsFor(role: UserRole): List<AppDestination> = when (role) {
-        UserRole.USER -> listOf(dashboard, calendar, shop, invite)
+        UserRole.USER, UserRole.SELLER -> listOf(dashboard, calendar, shop, invite)
         UserRole.ADMIN -> listOf(dashboard, admin)
         UserRole.COMPANY -> listOf(dashboard, company)
-        UserRole.SELLER -> listOf(seller)
     }
 
     /** The route the app opens after login for [role]. */
@@ -103,22 +106,20 @@ internal object AppDestinations {
     /** True only when [route] is a tab of [role], which is what the navigation guard checks. */
     fun isTab(role: UserRole, route: String): Boolean = tabsFor(role).any { it.route == route }
 
-    /** The seller panel belongs to the seller role only. */
-    fun canOpenSeller(role: UserRole): Boolean = role == UserRole.SELLER
+    /** Every signed-in account can open the shared seller service from its account menu. */
+    fun canOpenSeller(role: UserRole): Boolean = role.canUseSellerService()
 
     /** The panel home's main next step per role. */
     fun primaryActionFor(role: UserRole): AppDestination = when (role) {
-        UserRole.USER -> shop
+        UserRole.USER, UserRole.SELLER -> shop
         UserRole.ADMIN -> admin
         UserRole.COMPANY -> company
-        UserRole.SELLER -> seller
     }
 
     /** Where a role manages its occasions: companies stay in their panel, users use the calendar. */
     fun occasionsFor(role: UserRole): AppDestination = when (role) {
         UserRole.COMPANY -> company
-        UserRole.SELLER -> seller
-        UserRole.USER, UserRole.ADMIN -> calendar
+        UserRole.USER, UserRole.ADMIN, UserRole.SELLER -> calendar
     }
 
     fun find(route: String): AppDestination? = all.firstOrNull { it.route == route }

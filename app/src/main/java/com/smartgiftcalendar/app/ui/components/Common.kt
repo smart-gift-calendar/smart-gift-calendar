@@ -30,8 +30,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.smartgiftcalendar.app.R
 import com.smartgiftcalendar.app.ui.theme.JoyfulColors
 import com.smartgiftcalendar.app.ui.theme.Spacing
 
@@ -54,6 +56,22 @@ fun AppCard(
             modifier = Modifier.padding(contentPadding),
             verticalArrangement = Arrangement.spacedBy(Spacing.sm),
             content = content
+        )
+    }
+}
+
+/** Shown instead of statistics while saved data is still loading from Room. */
+@Composable
+fun LoadingPanel(modifier: Modifier = Modifier) {
+    AppCard(modifier = modifier) {
+        Text(
+            text = stringResource(R.string.data_loading_title),
+            style = MaterialTheme.typography.titleMedium
+        )
+        Text(
+            text = stringResource(R.string.data_loading_body),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

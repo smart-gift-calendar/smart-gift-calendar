@@ -9,7 +9,7 @@ import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.repository.AppRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 
@@ -17,26 +17,36 @@ data class CompanyUiState(
     val today: LocalDate = LocalDate.now(),
     val events: List<CompanyEvent> = emptyList(),
     val gifts: List<Gift> = emptyList(),
-    val orders: List<Order> = emptyList()
+    val orders: List<Order> = emptyList(),
+    val isLoading: Boolean = false
 )
 
 /** The organization panel: employee occasions and corporate gift orders. */
-class CompanyViewModel(private val repository: AppRepository) : ViewModel() {
+class CompanyViewModel(
+    private val repository: AppRepository,
+    private val accountId: String? = null
+) : ViewModel() {
 
-    val uiState: StateFlow<CompanyUiState> = repository.state
-        .map { state ->
-            CompanyUiState(
-                today = LocalDate.now(),
-                events = state.companyEvents,
-                gifts = state.gifts,
-                orders = state.orders
-            )
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = CompanyUiState()
+    val uiState: StateFlow<CompanyUiState> = combine(
+        repository.state,
+        repository.isRestored
+    ) { state, restored ->
+        CompanyUiState(
+            today = LocalDate.now(),
+            events = state.companyEvents,
+            gifts = state.gifts,
+            orders = if (accountId == null) {
+                state.orders
+            } else {
+                state.orders.filter { it.ownerId == accountId }
+            },
+            isLoading = !restored
         )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = CompanyUiState(isLoading = true)
+    )
 
     fun addEvent(
         employeeName: String,

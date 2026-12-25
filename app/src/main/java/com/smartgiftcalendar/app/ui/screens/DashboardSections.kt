@@ -83,7 +83,7 @@ private val kpiAccents = listOf(
 @Composable
 internal fun KpiGrid(uiState: DashboardUiState) {
     val specs: List<KpiSpec> = when (uiState.role) {
-        UserRole.USER -> listOf(
+        UserRole.USER, UserRole.SELLER -> listOf(
             KpiSpec(
                 Icons.Filled.Cake,
                 uiState.occasionsCount.toPersianDigits(),
@@ -143,7 +143,6 @@ internal fun KpiGrid(uiState: DashboardUiState) {
                 kpiAccents[3].second
             )
         )
-        UserRole.SELLER -> emptyList()
         UserRole.ADMIN -> listOf(
             KpiSpec(
                 Icons.Filled.ReceiptLong,

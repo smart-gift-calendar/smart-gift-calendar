@@ -182,25 +182,9 @@ class ScreenshotTests {
 
     @Test
     fun mainScaffoldSeller() {
-        snapshot {
-            MainScaffoldShell(
-                user = seller,
-                selectedRoute = "seller",
-                onTabSelected = {},
-                onLogout = {}
-            ) { innerPadding ->
-                Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                    SellerScreen(
-                        uiState = ScreenshotFixtures.seller,
-                        onSaveGift = { _, _, _, _, _, _ ->
-                            GiftActionResult.Failure(GiftAccessError.NOT_FOUND)
-                        },
-                        onDeactivateGift = { GiftActionResult.Failure(GiftAccessError.NOT_FOUND) },
-                        onAdvanceOrder = { _ -> true }
-                    )
-                }
-            }
-        }
+        // SELLER uses the USER shell with dashboard as home; the shared seller service is covered
+        // separately by sellerScreen.
+        scaffoldSnapshot(seller)
     }
 
     @Test

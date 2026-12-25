@@ -24,11 +24,12 @@ class AppViewModelFactory(
         role = user.role,
         name = user.name
     )
+    private val sellerActor = actor.copy(sellerService = true)
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T = when {
         modelClass.isAssignableFrom(DashboardViewModel::class.java) ->
-            DashboardViewModel(repository, user.role) as T
+            DashboardViewModel(repository, user.role, user.id.toString()) as T
         modelClass.isAssignableFrom(CalendarViewModel::class.java) ->
             CalendarViewModel(repository) as T
         modelClass.isAssignableFrom(ShopViewModel::class.java) ->
@@ -36,11 +37,11 @@ class AppViewModelFactory(
         modelClass.isAssignableFrom(AdminViewModel::class.java) ->
             AdminViewModel(repository, actor) as T
         modelClass.isAssignableFrom(CompanyViewModel::class.java) ->
-            CompanyViewModel(repository) as T
+            CompanyViewModel(repository, user.id.toString()) as T
         modelClass.isAssignableFrom(InviteViewModel::class.java) ->
             InviteViewModel(repository) as T
         modelClass.isAssignableFrom(SellerViewModel::class.java) ->
-            SellerViewModel(repository, actor) as T
+            SellerViewModel(repository, sellerActor) as T
         else -> throw IllegalArgumentException("Unknown ViewModel: ${modelClass.name}")
     }
 }

@@ -94,7 +94,9 @@ data class Order(
     val recipientName: String,
     val discountPercent: Int = 0,
     val createdAt: LocalDate = LocalDate.now(),
-    val status: OrderStatus = OrderStatus.PENDING
+    val status: OrderStatus = OrderStatus.PENDING,
+    /** Account id that placed the order; null for unsaved demo or test orders. */
+    val ownerId: String? = null
 ) {
     val subtotal: Long get() = gift.price
     val discountAmount: Long get() = subtotal * discountPercent / 100

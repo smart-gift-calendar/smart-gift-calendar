@@ -45,8 +45,9 @@ class AppRepositoryFactory(
                 ownerId = user.id,
                 initialProfile = profile,
                 isAdmin = user.role == UserRole.ADMIN,
-                sellerId = user.id.takeIf { user.role == UserRole.SELLER },
-                legacyStore = legacyStore
+                sellerId = user.id,
+                legacyStore = legacyStore,
+                seedState = startState
             )
             stores[user.id] = store
             InMemoryAppRepository(
@@ -54,7 +55,8 @@ class AppRepositoryFactory(
                 resetState = startState,
                 currentDate = currentDate,
                 store = store,
-                scope = scope
+                scope = scope,
+                accountId = user.id.toString()
             )
         }
 

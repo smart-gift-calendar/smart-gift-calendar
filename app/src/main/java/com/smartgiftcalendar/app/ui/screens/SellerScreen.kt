@@ -75,10 +75,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The seller panel: a dashboard, the seller's own products and the orders that contain them.
+ * The shared seller service: the seller's own products, the orders that contain them, and a
+ * summary of that activity.
  *
- * The panel is the home of the seller role only. Photos come from the system photo picker and are
- * copied into the app's private storage, so no storage permission is requested.
+ * It exposes seller capabilities from the account menu and is not a separate panel or home
+ * screen. Photos come from the system photo picker and are copied into the app's private
+ * storage, so no storage permission is requested.
  */
 @Composable
 fun SellerScreen(

@@ -53,6 +53,7 @@ import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.ui.company.CompanyUiState
 import com.smartgiftcalendar.app.ui.components.AppCard
 import com.smartgiftcalendar.app.ui.components.EmptyState
+import com.smartgiftcalendar.app.ui.components.LoadingPanel
 import com.smartgiftcalendar.app.ui.components.Pill
 import com.smartgiftcalendar.app.ui.components.ScreenIntro
 import com.smartgiftcalendar.app.ui.components.SectionHeader
@@ -86,6 +87,25 @@ fun CompanyScreen(
     val soonCount = uiState.events.count { OccasionDates.daysUntil(it.date, uiState.today) <= 30 }
     val selectedGift = uiState.gifts.firstOrNull { it.id == selectedGiftId }
         ?: uiState.gifts.firstOrNull()
+
+    if (uiState.isLoading) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            contentPadding = PaddingValues(Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md)
+        ) {
+            item {
+                ScreenIntro(
+                    title = stringResource(R.string.company_panel_title),
+                    subtitle = stringResource(R.string.company_panel_subtitle)
+                )
+            }
+            item {
+                LoadingPanel()
+            }
+        }
+        return
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),

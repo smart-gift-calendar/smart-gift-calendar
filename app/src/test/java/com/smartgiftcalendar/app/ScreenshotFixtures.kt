@@ -184,16 +184,7 @@ object ScreenshotFixtures {
             activeDiscountCount = 2,
             giftCount = 3
         )
-        UserRole.SELLER -> DashboardUiState(
-            role = role,
-            latestOrder = pendingOrder,
-            recentOrders = listOf(pendingOrder),
-            today = today,
-            chart = ordersChart,
-            ordersCount = 1,
-            pendingCount = 1,
-            giftCount = 3
-        )
+        UserRole.SELLER -> dashboard(UserRole.USER).copy(role = UserRole.SELLER)
     }
 
     val seller: SellerUiState = SellerUiState(

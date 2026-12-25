@@ -89,7 +89,8 @@ internal fun OrderEntity.toModel(gift: Gift) = Order(
     recipientName = recipientName,
     discountPercent = discountPercent,
     createdAt = Instant.ofEpochMilli(createdAt).atZone(ZoneId.systemDefault()).toLocalDate(),
-    status = OrderStatus.entries.firstOrNull { it.name == status } ?: OrderStatus.PENDING
+    status = OrderStatus.entries.firstOrNull { it.name == status } ?: OrderStatus.PENDING,
+    ownerId = ownerId.toString()
 )
 
 internal fun DiscountCode.toEntity() = DiscountCodeEntity(

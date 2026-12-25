@@ -61,8 +61,13 @@ class SellerViewModel(
         repository.isRestored,
         selectedOrderId
     ) { appState, restored, selectedId ->
-        val mine = appState.gifts.filter { it.sellerId == actor.userId }
-        val orders = appState.orders.filter { it.gift.sellerId == actor.userId }
+        val ownerId = actor.userId
+        val mine = if (ownerId == null) emptyList() else appState.gifts.filter { it.sellerId == ownerId }
+        val orders = if (ownerId == null) {
+            emptyList()
+        } else {
+            appState.orders.filter { it.gift.sellerId == ownerId }
+        }
         val resolvedSelectedId = selectedId?.takeIf { id -> orders.any { it.id == id } }
         SellerUiState(
             sellerName = actor.name,

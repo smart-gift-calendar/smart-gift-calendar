@@ -43,6 +43,7 @@ import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.ui.AppDestination
 import com.smartgiftcalendar.app.ui.AppDestinations
 import com.smartgiftcalendar.app.ui.components.AppCard
+import com.smartgiftcalendar.app.ui.components.LoadingPanel
 import com.smartgiftcalendar.app.ui.components.jalaliLabel
 import com.smartgiftcalendar.app.ui.dashboard.DashboardUiState
 import com.smartgiftcalendar.app.ui.theme.JoyfulColors
@@ -80,45 +81,51 @@ fun DashboardScreen(
         item {
             DashboardHeader(user = user, uiState = uiState)
         }
-        item {
-            DashboardHero(
-                user = user,
-                uiState = uiState,
-                actionDestination = heroDestination,
-                onAction = { onNavigate(heroDestination.route) },
-                onManage = openManage
-            )
-        }
-        item {
-            KpiGrid(uiState)
-        }
-        if (uiState.role != UserRole.ADMIN && uiState.upcoming.isNotEmpty()) {
+        if (uiState.isLoading) {
             item {
-                UpcomingSection(
-                    upcoming = uiState.upcoming,
-                    today = uiState.today,
-                    onOpen = openManage
-                )
-            }
-        }
-        if (uiState.role == UserRole.ADMIN) {
-            item {
-                RecentOrdersSection(
-                    orders = uiState.recentOrders,
-                    onViewAll = { onNavigate(AppDestinations.admin.route) }
-                )
+                LoadingPanel(modifier = Modifier.fillMaxWidth())
             }
         } else {
             item {
-                OrderTrackingCard(order = uiState.latestOrder)
+                DashboardHero(
+                    user = user,
+                    uiState = uiState,
+                    actionDestination = heroDestination,
+                    onAction = { onNavigate(heroDestination.route) },
+                    onManage = openManage
+                )
             }
-        }
-        item {
-            MonthlyChartCard(chart = uiState.chart, asAdmin = uiState.role == UserRole.ADMIN)
-        }
-        if (shortcuts.isNotEmpty()) {
             item {
-                QuickAccessSection(shortcuts = shortcuts, onNavigate = onNavigate)
+                KpiGrid(uiState)
+            }
+            if (uiState.role != UserRole.ADMIN && uiState.upcoming.isNotEmpty()) {
+                item {
+                    UpcomingSection(
+                        upcoming = uiState.upcoming,
+                        today = uiState.today,
+                        onOpen = openManage
+                    )
+                }
+            }
+            if (uiState.role == UserRole.ADMIN) {
+                item {
+                    RecentOrdersSection(
+                        orders = uiState.recentOrders,
+                        onViewAll = { onNavigate(AppDestinations.admin.route) }
+                    )
+                }
+            } else {
+                item {
+                    OrderTrackingCard(order = uiState.latestOrder)
+                }
+            }
+            item {
+                MonthlyChartCard(chart = uiState.chart, asAdmin = uiState.role == UserRole.ADMIN)
+            }
+            if (shortcuts.isNotEmpty()) {
+                item {
+                    QuickAccessSection(shortcuts = shortcuts, onNavigate = onNavigate)
+                }
             }
         }
         item {

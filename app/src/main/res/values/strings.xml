@@ -50,6 +50,9 @@
     <string name="company_panel_desc">مدیریت رویدادهای کارکنان و سفارش‌های شرکتی</string>
     <string name="logout">خروج</string>
     <string name="account_menu">منوی حساب کاربری</string>
+    <string name="seller_service_menu">ثبت هدیه توسط فروشنده</string>
+    <string name="data_loading_title">در حال بارگذاری…</string>
+    <string name="data_loading_body">اطلاعات ذخیره‌شده از پایگاه داده در حال خواندن است.</string>
     <string name="reset_demo_data">بازنشانی داده‌های نمایشی</string>
     <string name="reset_demo_data_title">بازنشانی داده‌ها</string>
     <string name="reset_demo_data_message">همهٔ تغییرهای ذخیره‌شده پاک و داده‌های نمونه بازگردانی می‌شوند. ادامه می‌دهید؟</string>
@@ -162,9 +165,9 @@
     <string name="discount_code_item">%1$s — %2$s٪</string>
     <string name="expiry_date_label">تاریخ انقضا: %1$s</string>
 
-    <!-- Seller panel: the home of the seller role -->
-    <string name="seller_area">پنل فروشنده</string>
-    <string name="seller_title">پنل فروشنده</string>
+    <!-- Shared seller service: opened from the account menu, not a separate panel -->
+    <string name="seller_area">سرویس فروشنده</string>
+    <string name="seller_title">سرویس فروشنده</string>
     <string name="seller_subtitle">محصول‌هایت را ثبت کن و سفارش‌هایشان را پیگیری کن.</string>
     <string name="seller_tab_dashboard">داشبورد</string>
     <string name="seller_tab_products">محصول‌ها</string>
@@ -268,8 +271,8 @@
     <string name="seller_status_updated">وضعیت سفارش به روزرسانی شد.</string>
     <string name="seller_status_update_failed">تغییر وضعیت سفارش انجام نشد.</string>
     <string name="seller_order_not_found">سفارشی برای نمایش وجود ندارد.</string>
-    <string name="panel_seller_title">پنل فروشنده</string>
-    <string name="panel_seller_subtitle">مدیریت محصولات من و سفارش مرتبط</string>
+    <string name="panel_seller_title">سرویس فروشنده</string>
+    <string name="panel_seller_subtitle">ثبت محصول و پیگیری سفارش‌های محصولاتت</string>
 
     <!-- Dashboard additions -->
     <string name="dash_greeting">سلام، %1$s</string>
@@ -289,14 +292,16 @@
     <string name="advance_order">انتقال به «%1$s»</string>
     <string name="percent_off">%1$s٪ تخفیف</string>
     <string name="discount_code_exists">این کد تخفیف قبلاً ساخته شده است.</string>
+    <string name="retry">تلاش مجدد</string>
+    <string name="persistence_load_error">بارگذاری اطلاعات ذخیره‌شده ناموفق بود. برای جلوگیری از نمایش داده‌های نادرست، لطفاً دوباره تلاش کنید.</string>
+    <string name="persistence_save_error">ذخیره‌سازی اطلاعات ناموفق بود.</string>
 
-    <!-- Demo accounts: one tap opens each of the four panels -->
+    <!-- Demo accounts: one tap opens each of the three main panels (SELLER signs in manually) -->
     <string name="login_demo_title">ورود سریع نمایشی</string>
-    <string name="login_demo_hint">یکی از چهار پنل را انتخاب کنید تا اطلاعات ورود پر شود.</string>
+    <string name="login_demo_hint">یکی از سه پنل اصلی را انتخاب کنید تا اطلاعات ورود پر شود.</string>
     <string name="demo_user">کاربر</string>
     <string name="demo_admin">مدیر</string>
     <string name="demo_company">سازمان</string>
-    <string name="demo_seller">فروشنده</string>
 
     <!-- Jalali month names, Farvardin first -->
     <string-array name="jalali_months">

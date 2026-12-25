@@ -9,8 +9,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 /**
- * Roles stored in the users table. Each one owns a separate panel with its own tabs, dashboard
- * content and permissions.
+ * Roles stored in the users table. The app has three main panels: USER, ADMIN and COMPANY.
+ * SELLER is kept as a real internal role for compatibility; it uses the USER panel shell while
+ * retaining its own role and repository permissions.
  */
 enum class UserRole(
     val labelRes: Int,
@@ -34,15 +35,17 @@ enum class UserRole(
     ),
     SELLER(
         labelRes = R.string.role_seller,
-        panelTitleRes = R.string.panel_seller_title,
-        panelSubtitleRes = R.string.panel_seller_subtitle
+        // SELLER keeps its real role and permissions but uses the USER panel shell.
+        panelTitleRes = R.string.panel_user_title,
+        panelSubtitleRes = R.string.panel_user_subtitle
     );
 
     fun canAccessAdminPanel(): Boolean = this == ADMIN
 
     fun canAccessCompanyPanel(): Boolean = this == COMPANY
 
-    fun canAccessSellerPanel(): Boolean = this == SELLER
+    /** Every signed-in account can use the shared seller service from its account menu. */
+    fun canUseSellerService(): Boolean = true
 }
 
 /** The signed-in account, resolved from the saved session and the users table. */

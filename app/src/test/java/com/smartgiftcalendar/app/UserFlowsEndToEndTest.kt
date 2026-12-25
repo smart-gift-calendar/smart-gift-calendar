@@ -182,11 +182,10 @@ class UserFlowsEndToEndTest {
     }
 
     @Test
-    fun navigationFlow_givesEachRoleItsOwnPanelAndClosesTheSellerToOthers() {
-        assertEquals(
-            listOf("dashboard", "calendar", "shop", "invite"),
-            AppDestinations.tabsFor(UserRole.USER).map { it.route }
-        )
+    fun navigationFlow_keepsExactlyThreePanelsAndASharedSellerService() {
+        val userTabs = listOf("dashboard", "calendar", "shop", "invite")
+        assertEquals(userTabs, AppDestinations.tabsFor(UserRole.USER).map { it.route })
+        assertEquals(userTabs, AppDestinations.tabsFor(UserRole.SELLER).map { it.route })
         assertEquals(
             listOf("dashboard", "admin"),
             AppDestinations.tabsFor(UserRole.ADMIN).map { it.route }
@@ -195,20 +194,47 @@ class UserFlowsEndToEndTest {
             listOf("dashboard", "company"),
             AppDestinations.tabsFor(UserRole.COMPANY).map { it.route }
         )
-        assertEquals(
-            listOf("seller"),
-            AppDestinations.tabsFor(UserRole.SELLER).map { it.route }
-        )
+        listOf(UserRole.USER, UserRole.ADMIN, UserRole.COMPANY, UserRole.SELLER).forEach { role ->
+            assertEquals("dashboard", AppDestinations.homeFor(role).route)
+        }
+        assertEquals("shop", AppDestinations.primaryActionFor(UserRole.SELLER).route)
+        assertEquals("calendar", AppDestinations.occasionsFor(UserRole.SELLER).route)
+
+        // SELLER keeps its real internal role while using the USER panel shell.
+        assertEquals(UserRole.SELLER, seller.role)
+        assertFalse(UserRole.SELLER.canAccessAdminPanel())
+        assertFalse(UserRole.SELLER.canAccessCompanyPanel())
+        assertTrue(UserRole.SELLER.canUseSellerService())
+        assertFalse(AppDestinations.isTab(UserRole.SELLER, "seller"))
+        assertFalse(AppDestinations.isTab(UserRole.SELLER, "admin"))
+        assertFalse(AppDestinations.isTab(UserRole.SELLER, "company"))
 
         UserRole.entries.forEach { role ->
-            assertEquals(
-                role == UserRole.SELLER,
-                AppDestinations.canOpenSeller(role)
+            assertTrue(AppDestinations.canOpenSeller(role))
+            assertFalse(AppDestinations.isTab(role, "seller"))
+        }
+    }
+
+    @Test
+    fun sharedSellerService_givesEveryMainRoleAnOwnedProduct() {
+        val repository = newRepository()
+        val actors = listOf(
+            GiftActor("2", UserRole.USER, "سارا"),
+            GiftActor("3", UserRole.COMPANY, "شرکت افرا"),
+            admin.copy(sellerService = true)
+        )
+
+        actors.forEach { actor ->
+            val result = repository.addGift(
+                actor,
+                name = "محصول ${actor.name}",
+                description = "محصول سرویس مشترک",
+                price = 1_500,
+                category = GiftCategory.OTHER.key
             )
-            assertEquals(
-                role == UserRole.SELLER,
-                AppDestinations.isTab(role, "seller")
-            )
+            val gift = (result as GiftActionResult.Success).gift
+            assertEquals(actor.userId, gift.sellerId)
+            assertEquals(actor.name, gift.sellerName)
         }
     }
 

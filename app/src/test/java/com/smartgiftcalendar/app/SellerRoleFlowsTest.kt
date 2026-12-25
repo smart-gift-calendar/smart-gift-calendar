@@ -7,6 +7,7 @@ import com.smartgiftcalendar.app.data.SessionUser
 import com.smartgiftcalendar.app.data.UserRole
 import com.smartgiftcalendar.app.data.local.AppDatabase
 import com.smartgiftcalendar.app.data.local.AppStateStore
+import com.smartgiftcalendar.app.data.local.entity.User
 import com.smartgiftcalendar.app.data.model.BirthdayRelation
 import com.smartgiftcalendar.app.data.model.GiftCategory
 import com.smartgiftcalendar.app.data.model.OrderStatus
@@ -24,6 +25,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -137,9 +139,9 @@ class SellerRoleFlowsTest {
     }
 
     @Test
-    fun userAndCompanyCannotCreateOrEditProductsAndTheAdminCanDeactivateAny() {
+    fun everyAccountUsesTheSharedSellerServiceAndAdminKeepsManagementPowers() {
         val repository = newRepository()
-        val gift = (repository.addGift(
+        val sellerGift = (repository.addGift(
             sellerA,
             "دسته گل رز",
             "گل تازه",
@@ -147,15 +149,41 @@ class SellerRoleFlowsTest {
         ) as GiftActionResult.Success).gift
 
         listOf(normalUser, company).forEach { actor ->
-            val created = repository.addGift(actor, "محصول تقلبی", "توضیح", 1000)
-            assertEquals(GiftAccessError.NOT_A_SELLER, (created as GiftActionResult.Failure).error)
+            val created = repository.addGift(actor, "محصول ${actor.name}", "توضیح", 1000)
+            val gift = (created as GiftActionResult.Success).gift
+            assertEquals(actor.userId, gift.sellerId)
+            assertEquals(actor.name, gift.sellerName)
 
-            val edited = repository.updateGift(actor, gift.id, "محصول تقلبی", "توضیح", 1000)
-            assertEquals(GiftAccessError.NOT_THE_OWNER, (edited as GiftActionResult.Failure).error)
+            val foreignEdit = repository.updateGift(actor, sellerGift.id, "تغییر", "توضیح", 500)
+            assertEquals(
+                GiftAccessError.NOT_THE_OWNER,
+                (foreignEdit as GiftActionResult.Failure).error
+            )
+            assertTrue(
+                repository.updateGift(actor, gift.id, "محصول ویرایش‌شده", "توضیح", 1500)
+                    is GiftActionResult.Success
+            )
+            assertTrue(repository.deactivateGift(actor, gift.id) is GiftActionResult.Success)
         }
 
-        assertTrue(repository.deactivateGift(admin, gift.id) is GiftActionResult.Success)
-        assertFalse(repository.state.value.gifts.any { it.id == gift.id })
+        // The admin catalogue path still owns built-in rows, while the admin seller-service path
+        // creates an account-owned product and cannot change another account's product.
+        val catalogueGift = (repository.addGift(admin, "هدیه کاتالوگ", "توضیح", 3000)
+            as GiftActionResult.Success).gift
+        assertNull(catalogueGift.sellerId)
+        val adminService = admin.copy(sellerService = true)
+        val adminProduct = (repository.addGift(adminService, "محصول مدیر", "توضیح", 4000)
+            as GiftActionResult.Success).gift
+        assertEquals(admin.userId, adminProduct.sellerId)
+        assertEquals(admin.name, adminProduct.sellerName)
+        val foreignServiceEdit = repository.updateGift(adminService, sellerGift.id, "تغییر", "توضیح", 500)
+        assertEquals(
+            GiftAccessError.NOT_THE_OWNER,
+            (foreignServiceEdit as GiftActionResult.Failure).error
+        )
+
+        assertTrue(repository.deactivateGift(admin, sellerGift.id) is GiftActionResult.Success)
+        assertFalse(repository.state.value.gifts.any { it.id == sellerGift.id })
     }
 
     @Test
@@ -174,25 +202,37 @@ class SellerRoleFlowsTest {
     }
 
     @Test
-    fun everyRoleKeepsItsOwnPanelAndTheSellerRouteIsClosedToTheOthers() {
+    fun everyRoleUsesThreePanelsAndTheSharedSellerService() {
+        val userTabs = listOf("dashboard", "calendar", "shop", "invite")
+
+        // SELLER uses the USER panel shell without becoming a fourth panel.
+        assertEquals(userTabs, AppDestinations.tabsFor(UserRole.USER).map { it.route })
+        assertEquals(userTabs, AppDestinations.tabsFor(UserRole.SELLER).map { it.route })
         assertEquals(
-            listOf("seller"),
-            AppDestinations.tabsFor(UserRole.SELLER).map { it.route }
+            AppDestinations.shortcutsFor(UserRole.USER).map { it.route },
+            AppDestinations.shortcutsFor(UserRole.SELLER).map { it.route }
         )
-        assertEquals("seller", AppDestinations.homeFor(UserRole.SELLER).route)
+        assertEquals("dashboard", AppDestinations.homeFor(UserRole.SELLER).route)
+        assertEquals("shop", AppDestinations.primaryActionFor(UserRole.SELLER).route)
+        assertEquals("calendar", AppDestinations.occasionsFor(UserRole.SELLER).route)
+
         assertEquals("dashboard", AppDestinations.homeFor(UserRole.USER).route)
         assertEquals("dashboard", AppDestinations.homeFor(UserRole.ADMIN).route)
         assertEquals("dashboard", AppDestinations.homeFor(UserRole.COMPANY).route)
 
+        // The real role and its panel restrictions stay unchanged.
+        assertEquals(UserRole.SELLER, sellerA.role)
+        assertFalse(UserRole.SELLER.canAccessAdminPanel())
+        assertFalse(UserRole.SELLER.canAccessCompanyPanel())
+        assertTrue(UserRole.SELLER.canUseSellerService())
+        assertFalse(AppDestinations.isTab(UserRole.SELLER, "admin"))
+        assertFalse(AppDestinations.isTab(UserRole.SELLER, "company"))
+
+        // The shared seller service remains reachable from every account menu, never as a tab.
         UserRole.entries.forEach { role ->
-            val expected = role == UserRole.SELLER
-            assertEquals(expected, AppDestinations.canOpenSeller(role))
-            assertEquals(expected, AppDestinations.isTab(role, "seller"))
+            assertTrue(AppDestinations.canOpenSeller(role))
+            assertFalse(AppDestinations.isTab(role, "seller"))
         }
-        assertEquals(
-            listOf("dashboard", "calendar", "shop", "invite"),
-            AppDestinations.tabsFor(UserRole.USER).map { it.route }
-        )
     }
 
     @Test
@@ -236,9 +276,43 @@ class SellerRoleFlowsTest {
             .build()
         try {
             val factory = AppRepositoryFactory(database = db, currentDate = { today })
-            val user = SessionUser(id = 100L, name = "کاربر عادی", role = UserRole.USER)
-            val seller = SessionUser(id = 200L, name = "فروشنده‌ی نمایشی", role = UserRole.SELLER)
-            val otherSeller = SessionUser(id = 201L, name = "فروشنده‌ی دیگر", role = UserRole.SELLER)
+
+            // Every account must exist in users first: panel_profile, persons and orders reference
+            // users.id, and gifts.seller_id references the seller account. Insert them before any
+            // repository loads or saves, and use the row ids Room returns.
+            val userId = db.userDao().insert(
+                User(
+                    name = "کاربر عادی",
+                    email = "user-100@smartgift.app",
+                    passwordHash = "hash",
+                    salt = "salt",
+                    role = "user",
+                    createdAt = 0
+                )
+            )
+            val sellerId = db.userDao().insert(
+                User(
+                    name = "فروشنده‌ی نمایشی",
+                    email = "seller-200@smartgift.app",
+                    passwordHash = "hash",
+                    salt = "salt",
+                    role = "seller",
+                    createdAt = 0
+                )
+            )
+            val otherSellerId = db.userDao().insert(
+                User(
+                    name = "فروشنده‌ی دیگر",
+                    email = "seller-201@smartgift.app",
+                    passwordHash = "hash",
+                    salt = "salt",
+                    role = "seller",
+                    createdAt = 0
+                )
+            )
+            val user = SessionUser(id = userId, name = "کاربر عادی", role = UserRole.USER)
+            val seller = SessionUser(id = sellerId, name = "فروشنده‌ی نمایشی", role = UserRole.SELLER)
+            val otherSeller = SessionUser(id = otherSellerId, name = "فروشنده‌ی دیگر", role = UserRole.SELLER)
 
             // Touch repos so they exist (each switch refreshes from Room).
             factory.forUser(user)
@@ -275,13 +349,20 @@ class SellerRoleFlowsTest {
             val otherOrder = requireNotNull(userRepo.placeOrder("کاربر عادی", otherGiftId, "پدر", "")) {
                 "Expected order for seller B gift to be placed (giftId=$otherGiftId)"
             }
+            assertEquals("مادر", myOrder.recipientName)
+            assertEquals("پدر", otherOrder.recipientName)
 
             factory.flushAll()
 
-            // Seller sees only the order containing their own product.
+            // Seller sees only the order containing their own product. Room owns order row ids, so
+            // compare the restored rows and reuse the restored numeric id below.
             val sellerState = factory.forUser(seller).awaitRestored().state.value
-            assertTrue(sellerState.orders.any { it.id == myOrder.id })
-            assertFalse(sellerState.orders.any { it.id == otherOrder.id })
+            val sellerOrders = sellerState.orders
+                .filter { it.gift.sellerId == seller.id.toString() }
+            assertEquals(1, sellerOrders.size)
+            assertEquals("مادر", sellerOrders.single().recipientName)
+            assertTrue(sellerState.orders.none { it.gift.sellerId == otherSeller.id.toString() })
+            val visibleOrderId = sellerOrders.single().id
             // Seller must not see the user's calendar/profile personal data.
             assertTrue(sellerState.birthdays.isEmpty())
             assertEquals("فروشنده‌ی نمایشی", sellerState.profile.name)
@@ -289,24 +370,38 @@ class SellerRoleFlowsTest {
             // User's own calendar is intact.
             val userState = factory.forUser(user).awaitRestored().state.value
             assertEquals(listOf("مامان"), userState.birthdays.map { it.name })
-            assertTrue(userState.orders.any { it.id == myOrder.id })
-            assertTrue(userState.orders.any { it.id == otherOrder.id })
+            val userOrdersByRecipient = userState.orders.associateBy { it.recipientName }
+            assertEquals(setOf("مادر", "پدر"), userOrdersByRecipient.keys)
+            assertEquals(
+                seller.id.toString(),
+                userOrdersByRecipient.getValue("مادر").gift.sellerId
+            )
+            assertEquals(
+                otherSeller.id.toString(),
+                userOrdersByRecipient.getValue("پدر").gift.sellerId
+            )
 
             // Seller can advance status of the visible (other user's) order.
-            assertTrue(factory.forUser(seller).awaitRestored().updateOrderStatus(sellerActor, myOrder.id, OrderStatus.PROCESSING))
+            assertTrue(
+                factory.forUser(seller).awaitRestored()
+                    .updateOrderStatus(sellerActor, visibleOrderId, OrderStatus.PROCESSING)
+            )
             factory.flushAll()
 
             // Recreate factory (fresh repositories) - data must persist.
             val factory2 = AppRepositoryFactory(database = db, currentDate = { today })
             val sellerState2 = factory2.forUser(seller).awaitRestored().state.value
             val visible = sellerState2.orders.filter { it.gift.sellerId == seller.id.toString() }
-            assertEquals(listOf(myOrder.id), visible.map { it.id })
+            assertEquals(listOf(visibleOrderId), visible.map { it.id })
             assertEquals(OrderStatus.PROCESSING, visible.single().status)
             assertTrue(sellerState2.birthdays.isEmpty())
 
             val userState2 = factory2.forUser(user).awaitRestored().state.value
             assertEquals(listOf("مامان"), userState2.birthdays.map { it.name })
-            assertEquals(OrderStatus.PROCESSING, userState2.orders.single { it.id == myOrder.id }.status)
+            assertEquals(
+                OrderStatus.PROCESSING,
+                userState2.orders.single { it.gift.sellerId == seller.id.toString() }.status
+            )
         } finally {
             db.close()
         }

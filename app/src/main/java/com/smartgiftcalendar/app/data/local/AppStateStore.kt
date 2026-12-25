@@ -13,9 +13,39 @@ import com.smartgiftcalendar.app.data.model.Order
 import com.smartgiftcalendar.app.data.model.OrderStatus
 import com.smartgiftcalendar.app.data.model.UserProfile
 import com.smartgiftcalendar.app.data.repository.AppState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
+
+/** Which persistence step produced a [PersistenceState.Failed] state. */
+enum class PersistenceOperation {
+    LOAD,
+    LEGACY_IMPORT,
+    SEED,
+    SAVE
+}
+
+/**
+ * Observable progress of the last persistence operation.
+ *
+ * Loading and saving are separate from success and failure so the UI never has to treat a
+ * fallback snapshot as saved data or hide a failed write.
+ */
+sealed interface PersistenceState {
+    data object Idle : PersistenceState
+    data object Loading : PersistenceState
+    data object Saving : PersistenceState
+    data object Loaded : PersistenceState
+    data object Saved : PersistenceState
+    data class Failed(
+        val operation: PersistenceOperation,
+        val cause: Throwable
+    ) : PersistenceState
+}
+
+private val IdlePersistenceState = MutableStateFlow<PersistenceState>(PersistenceState.Idle)
 
 /**
  * Keeps the latest [AppState] across app launches.
@@ -30,6 +60,10 @@ interface AppStateStore {
 
     /** Starts persisting [state]; implementations write off the calling thread. */
     fun save(state: AppState)
+
+    /** Latest load/save outcome; simple fakes may keep the default [PersistenceState.Idle]. */
+    val persistenceState: StateFlow<PersistenceState>
+        get() = IdlePersistenceState
 }
 
 /**

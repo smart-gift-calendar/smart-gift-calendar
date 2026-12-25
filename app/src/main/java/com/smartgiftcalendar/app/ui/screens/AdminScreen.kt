@@ -57,6 +57,7 @@ import com.smartgiftcalendar.app.ui.admin.AdminUiState
 import com.smartgiftcalendar.app.ui.components.AppCard
 import com.smartgiftcalendar.app.ui.components.EmptyState
 import com.smartgiftcalendar.app.ui.components.GiftImage
+import com.smartgiftcalendar.app.ui.components.LoadingPanel
 import com.smartgiftcalendar.app.ui.components.Pill
 import com.smartgiftcalendar.app.ui.components.ScreenIntro
 import com.smartgiftcalendar.app.ui.components.SectionHeader
@@ -101,23 +102,29 @@ fun AdminScreen(
                 title = stringResource(R.string.admin_panel_title),
                 subtitle = stringResource(R.string.admin_panel_subtitle)
             )
-            AdminKpis(uiState)
+            if (!uiState.isLoading) {
+                AdminKpis(uiState)
+            }
         }
 
-        SegmentedTabs(labels = labels, selected = selectedTab, onSelect = { selectedTab = it })
+        if (uiState.isLoading) {
+            LoadingPanel(modifier = Modifier.padding(horizontal = Spacing.md))
+        } else {
+            SegmentedTabs(labels = labels, selected = selectedTab, onSelect = { selectedTab = it })
 
-        Box(modifier = Modifier.weight(1f)) {
-            when (selectedTab) {
-                0 -> OrdersTab(uiState.orders, onUpdateStatus)
-                1 -> GiftsTab(
-                    gifts = uiState.gifts,
-                    onSaveGift = onSaveGift,
-                    onDeleteGift = onDeleteGift
-                )
-                else -> DiscountsTab(
-                    discounts = uiState.discounts,
-                    onCreateDiscount = onCreateDiscount
-                )
+            Box(modifier = Modifier.weight(1f)) {
+                when (selectedTab) {
+                    0 -> OrdersTab(uiState.orders, onUpdateStatus)
+                    1 -> GiftsTab(
+                        gifts = uiState.gifts,
+                        onSaveGift = onSaveGift,
+                        onDeleteGift = onDeleteGift
+                    )
+                    else -> DiscountsTab(
+                        discounts = uiState.discounts,
+                        onCreateDiscount = onCreateDiscount
+                    )
+                }
             }
         }
     }
