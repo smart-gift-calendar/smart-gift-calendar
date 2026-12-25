@@ -349,3 +349,66 @@ erDiagram
 6. روش فعال‌سازی سرویس فروشنده: در نیازمندی فعلی هر حساب واردشده می‌تواند از سرویس فروشنده استفاده کند (`canUseSellerService()` برای همه نقش‌ها true است و `sellerId = user.id` به Store داده می‌شود). اگر فعال‌سازی انتخابی لازم شود، نیازمند تصمیم و تغییر طرح است.
 7. تعیین قاعده قطعی برای محاسبه مبلغ نهایی سفارش و حفظ هویت هدیه‌ها.
 8. افزودن ویرایش تولد، فهرست کامل سفارش‌های کاربر، ویرایش و حذف رویداد سازمانی و یادآوری سازمانی، در صورت تأیید نیازمندی‌ها.
+
+---
+
+## ۱۴. نسخهٔ ۷: جداول RBAC (جایگزین شمارش‌ها و وضعیت نقش در بخش‌های قبل)
+
+اکنون ۱۷ جدول و ۶ مهاجرت وجود دارد. مهاجرت 6 → 7 این جدول‌ها را می‌سازد و داده‌ها حفظ می‌شوند.
+
+### users (ستون جدید)
+| ستون | نوع | Null | پیش‌فرض | توضیح |
+|---|---|---|---|---|
+| is_active | INTEGER | خیر | 1 | فعال بودن حساب |
+
+ستون role برای سازگاری باقی مانده است.
+
+### roles
+| ستون | نوع | Null | پیش‌فرض | کلید | توضیح |
+|---|---|---|---|---|---|
+| id | INTEGER | خیر | خودافزا | PK | شناسه |
+| name | TEXT | خیر | - | یکتا | نام نقش |
+| description | TEXT | خیر | '' | - | شرح |
+| created_at | INTEGER | خیر | - | - | زمان ساخت |
+
+### permissions
+| ستون | نوع | Null | پیش‌فرض | کلید | توضیح |
+|---|---|---|---|---|---|
+| id | INTEGER | خیر | خودافزا | PK | شناسه |
+| code | TEXT | خیر | - | یکتا | کد مجوز |
+| description | TEXT | خیر | '' | - | شرح |
+| created_at | INTEGER | خیر | - | - | زمان ساخت |
+
+### user_roles
+| ستون | نوع | Null | پیش‌فرض | کلید | توضیح |
+|---|---|---|---|---|---|
+| user_id | INTEGER | خیر | - | PK ترکیبی، FK users (CASCADE) | کاربر |
+| role_id | INTEGER | خیر | - | PK ترکیبی، FK roles (CASCADE)، ایندکس | نقش |
+
+### role_permissions
+| ستون | نوع | Null | پیش‌فرض | کلید | توضیح |
+|---|---|---|---|---|---|
+| role_id | INTEGER | خیر | - | PK ترکیبی، FK roles (CASCADE) | نقش |
+| permission_id | INTEGER | خیر | - | PK ترکیبی، FK permissions (CASCADE)، ایندکس | مجوز |
+
+### audit_logs
+| ستون | نوع | Null | پیش‌فرض | کلید | توضیح |
+|---|---|---|---|---|---|
+| id | INTEGER | خیر | خودافزا | PK | شناسه |
+| actor_user_id | INTEGER | بله | - | - | انجام‌دهنده |
+| action | TEXT | خیر | - | - | نوع عملیات |
+| target_type | TEXT | خیر | - | - | نوع هدف |
+| target_id | TEXT | خیر | - | - | شناسه هدف |
+| details | TEXT | خیر | '' | - | جزئیات |
+| created_at | INTEGER | خیر | - | - | زمان |
+
+نشست کاربر در DataStore نگهداری می‌شود (جدول ندارد).
+
+```mermaid
+erDiagram
+    users ||--o{ user_roles : has
+    roles ||--o{ user_roles : assigned
+    roles ||--o{ role_permissions : grants
+    permissions ||--o{ role_permissions : included
+    users |o..o{ audit_logs : "actor (no FK)"
+```
