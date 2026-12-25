@@ -115,7 +115,7 @@ class AuthRepository(
     /** Verifies [password] against the salted hash stored for [email]. */
     suspend fun login(email: String, password: String): LoginResult {
         val user = userDao.getByEmail(email.trim().lowercase())
-        if (user == null || !PasswordHasher.verify(password, user.salt, user.passwordHash)) {
+        if (user == null || !user.isActive || !PasswordHasher.verify(password, user.salt, user.passwordHash)) {
             return LoginResult.Failure(LoginError.WRONG_CREDENTIALS)
         }
         startSession(user.id, user.role)

@@ -202,7 +202,7 @@ fun MainScaffold(user: SessionUser, onLogout: () -> Unit) {
                                 onUpdateStatus = viewModel::updateStatus,
                                 onSaveGift = viewModel::saveGift,
                                 onDeleteGift = viewModel::deleteGift,
-                                onCreateDiscount = viewModel::createDiscount
+                                onCreateDiscount = viewModel::createDiscount, onAddUser = viewModel::addUser, onAssignRole = viewModel::assignRole, onRemoveRole = viewModel::removeRole, onCreateRole = viewModel::createRole, onSetUserActive = viewModel::setUserActive
                             )
                         } else {
                             AccessDenied()
